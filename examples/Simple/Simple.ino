@@ -1,10 +1,10 @@
 /*
- * Simple.cpp
+ * Simple.ino
  *
  *  Shows smooth linear movement from one servo position to another.
  *  This example does not use interrupts and should therefore run on any platform where the Arduino Servo library is available.
  *
- *  Copyright (C) 2019-2022  Armin Joachimsmeyer
+ *  Copyright (C) 2019-2026  Armin Joachimsmeyer
  *
  *  This file is part of ServoEasing https://github.com/ArminJo/ServoEasing.
  *
@@ -19,7 +19,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>

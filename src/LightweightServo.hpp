@@ -24,7 +24,7 @@
  *  See the GNU General Public License for more details.
 
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  *
  */
 
@@ -122,7 +122,7 @@ void deinitLightweightServoPin9_10(bool aUsePin9, bool aUsePin10) {
 }
 
 /*
- * @param aDegree - If value is below 180 then assume degree, otherwise assume microseconds
+ * @param aDegree - If value is up to 180 then assume degree, otherwise assume microseconds
  * @param aUpdateFast - If true, enable starting a new output pulse if more than 2.5 ms since last one, some servo might react faster in this mode.
  * @param aUsePin9 - If false, then Pin10 is used
  * 236 / 186(without auto init) bytes code size
@@ -200,6 +200,65 @@ void writeMicroseconds10Direct(int aMicroseconds) {
 #endif
 
 /*
+ * @param aDegree - If value is up to 180 then assume degree, otherwise assume microseconds
+ * @param aUpdateFast - If true, enable starting a new output pulse if more than 2.5 ms since last one, some servo might react faster in this mode.
+ * @param aPin - 9 or 10 for 328. If other, then Pin10 is used for 328
+ * 236 / 186(without auto init) bytes code size
+ */
+int writeLightweightServoPin(int aDegree, uint8_t aPin, bool aUpdateFast) {
+    if (aDegree <= 180) {
+        aDegree = DegreeToMicrosecondsLightweightServo(aDegree);
+    }
+    writeMicrosecondsLightweightServoPin(aDegree, aPin, aUpdateFast);
+    return aDegree;
+}
+
+void writeMicrosecondsLightweightServoPin(int aMicroseconds, uint8_t aPin, bool aUpdateFast, bool aDoAutoInit) {
+#if defined(LOCAL_DEBUG)
+    Serial.print(F(" Micros=")); // trailing space required if called by _writeMicroseconds()
+    Serial.print(aMicroseconds);
+    Serial.print(F(" pin="));
+    Serial.println(aPin);
+#endif
+#if !defined(DISABLE_SERVO_TIMER_AUTO_INITIALIZE)
+    if (aDoAutoInit) {
+        checkAndInitLightweightServoPin(aPin);
+    }
+#endif
+// since the resolution is 1/2 of microsecond for 16 MHz CPU clock and prescaler of 8
+    aMicroseconds = ((uint32_t) aMicroseconds * (F_CPU / 1000000L)) / 8;
+#if defined(__AVR_ATmega2560__)
+    if (aUpdateFast) {
+        uint16_t tTimerCount = TCNT5;
+        if (tTimerCount > ISR_COUNT_FOR_2_5_MILLIS) {
+            // more than 2.5 ms since last pulse -> start a new one
+            TCNT5 = ICR5 - 1;
+        }
+    }
+    if (aPin == LIGHTWEIGHT_SERVO_CHANNEL_A_PIN) {
+        OCR5A = aMicroseconds;
+    } else if (aPin == LIGHTWEIGHT_SERVO_CHANNEL_B_PIN) {
+        OCR5B = aMicroseconds;
+    } else {
+        OCR5C = aMicroseconds;
+    }
+#else
+    if (aUpdateFast) {
+        uint16_t tTimerCount = TCNT1;
+        if (tTimerCount > ISR_COUNT_FOR_2_5_MILLIS) {
+            // more than 2.5 ms since last pulse -> start a new one
+            TCNT1 = ICR1 - 1;
+        }
+    }
+    if (aPin == LIGHTWEIGHT_SERVO_CHANNEL_A_PIN) {
+        OCR1A = aMicroseconds;
+    } else {
+        OCR1B = aMicroseconds;
+    }
+#endif
+}
+
+/*
  * Use 16 bit timer1 for generating 2 servo signals entirely by hardware without any interrupts.
  * Use FastPWM mode and generate pulse at start of the 20 ms period
  * Attention - both pins are set to OUTPUT here!
@@ -215,7 +274,7 @@ void initLightweightServoPins() {
      * Periods below 20 ms gives problems with long signals i.e. the positioning is not possible
      */
     DDRL |= _BV(DDL3) | _BV(DDL4) | _BV(DDL5); // Required! Set pins pin 44 = OC5C/PL5, 45 = OC5B/PL4 + 46 = OC5A/PL3 to output direction
-    TCCR5A = _BV(COM5A1) | _BV(COM5B1) | _BV(COM5C1) | _BV(WGM51); // FastPWM Mode mode TOP (20 ms) determined by ICR1 - non-inverting Compare Output mode OC1A+OC1B
+    TCCR5A = _BV(COM5A1) | _BV(COM5B1) | _BV(COM5C1) | _BV(WGM51); // FastPWM Mode mode TOP (20 ms) determined by ICR5 - non-inverting Compare Output mode OC5A+OC5B+OC5C
     TCCR5B = _BV(WGM53) | _BV(WGM52) | _BV(CS51); // set prescaler to 8, FastPWM mode mode bits WGM53 + WGM52 - other available prescaler are 1 and 64 :-(
     ICR5 = ISR_COUNT_FOR_20_MILLIS;                // set period to 20 ms
 #else
@@ -330,65 +389,6 @@ void deinitLightweightServoPin(uint8_t aPin) {
 }
 
 /*
- * @param aDegree - If value is below 180 then assume degree, otherwise assume microseconds
- * @param aUpdateFast - If true, enable starting a new output pulse if more than 2.5 ms since last one, some servo might react faster in this mode.
- * @param aPin - 9 or 10 for 328. If other, then Pin10 is used for 328
- * 236 / 186(without auto init) bytes code size
- */
-int writeLightweightServoPin(int aDegree, uint8_t aPin, bool aUpdateFast) {
-    if (aDegree <= 180) {
-        aDegree = DegreeToMicrosecondsLightweightServo(aDegree);
-    }
-    writeMicrosecondsLightweightServoPin(aDegree, aPin, aUpdateFast);
-    return aDegree;
-}
-
-void writeMicrosecondsLightweightServoPin(int aMicroseconds, uint8_t aPin, bool aUpdateFast, bool aDoAutoInit) {
-#if defined(LOCAL_DEBUG)
-    Serial.print(F(" Micros=")); // trailing space required if called by _writeMicroseconds()
-    Serial.print(aMicroseconds);
-    Serial.print(F(" pin="));
-    Serial.println(aPin);
-#endif
-#if !defined(DISABLE_SERVO_TIMER_AUTO_INITIALIZE)
-    if (aDoAutoInit) {
-        checkAndInitLightweightServoPin(aPin);
-    }
-#endif
-// since the resolution is 1/2 of microsecond for 16 MHz CPU clock and prescaler of 8
-    aMicroseconds = ((uint32_t) aMicroseconds * (F_CPU / 1000000L)) / 8;
-#if defined(__AVR_ATmega2560__)
-if (aUpdateFast) {
-    uint16_t tTimerCount = TCNT5;
-    if (tTimerCount > ISR_COUNT_FOR_2_5_MILLIS) {
-        // more than 2.5 ms since last pulse -> start a new one
-        TCNT5 = ICR5 - 1;
-    }
-}
-if (aPin == LIGHTWEIGHT_SERVO_CHANNEL_A_PIN) {
-    OCR5A = aMicroseconds;
-} else if (aPin == LIGHTWEIGHT_SERVO_CHANNEL_B_PIN) {
-    OCR5B = aMicroseconds;
-} else {
-    OCR5C = aMicroseconds;
-}
-#else
-    if (aUpdateFast) {
-        uint16_t tTimerCount = TCNT1;
-        if (tTimerCount > ISR_COUNT_FOR_2_5_MILLIS) {
-            // more than 2.5 ms since last pulse -> start a new one
-            TCNT1 = ICR1 - 1;
-        }
-    }
-    if (aPin == LIGHTWEIGHT_SERVO_CHANNEL_A_PIN) {
-        OCR1A = aMicroseconds;
-    } else {
-        OCR1B = aMicroseconds;
-    }
-#endif
-}
-
-/*
  * Sets the period of the servo pulses. Reasonable values are 2500 to 20000 microseconds.
  * No parameter checking is done here!
  */
@@ -415,8 +415,30 @@ int DegreeToMicrosecondsLightweightServo(int aDegree) {
     return (map(aDegree, 0, 180, sMicrosecondsForServo0Degree, sMicrosecondsForServo180Degree));
 }
 
+/*
+ * Do not use map function, because it does no rounding
+ * Works also for negative degrees and for reversed servos, i.e. 0 degree has more microseconds than 180 degree.
+ * @return Degree, rounded to the nearest integer
+ */
 int MicrosecondsToDegreeLightweightServo(int aMicroseconds) {
-    return map(aMicroseconds, sMicrosecondsForServo0Degree, sMicrosecondsForServo180Degree, 0, 180);
+    int32_t tResult = (int32_t) (aMicroseconds - sMicrosecondsForServo0Degree) * 180; // remove zero degree offset
+    int tMicrosecondsFor180Degree = sMicrosecondsForServo180Degree - sMicrosecondsForServo0Degree; // 1856 for default values
+
+    if (tMicrosecondsFor180Degree < 0) {
+        // Servo is reversed. Change both signs, this does not change the quotient
+        tMicrosecondsFor180Degree = -tMicrosecondsFor180Degree;
+        tResult = -tResult;
+    }
+
+    /*
+     * Add or subtract 1/2 degree for rounding, because integer division always truncates towards 0
+     */
+    if (tResult >= 0) {
+        tResult += tMicrosecondsFor180Degree / 2;
+    } else {
+        tResult -= tMicrosecondsFor180Degree / 2;
+    }
+    return tResult / tMicrosecondsFor180Degree;
 }
 
 /*

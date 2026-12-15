@@ -1,5 +1,5 @@
 /*
- * PCA9685_ExpanderFor32Servos.cpp
+ * PCA9685_ExpanderFor32Servos.ino
  *
  *  Shows smooth linear movement from one servo position to another for 32 servos at two PCA9685 expander boards.
  *  The PCA9685 library was successfully tested with up to 3 expander boards.
@@ -15,7 +15,7 @@
  *  If you did not yet store the example as your own sketch, then with Ctrl+K you are instantly in the right library folder.
  *  *****************************************************************************************************************************
  *
- *  Copyright (C) 2019-2025  Armin Joachimsmeyer
+ *  Copyright (C) 2019-2026  Armin Joachimsmeyer
  *
  *  This file is part of ServoEasing https://github.com/ArminJo/ServoEasing.
  *
@@ -30,7 +30,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>
@@ -48,7 +48,7 @@
 //#define DISABLE_PAUSE_RESUME               // Activating this disables pause and resume functions. Saves 5 bytes RAM per servo.
 #define MAX_EASING_SERVOS 32
 
-//#define DEBUG                              // Activating this enables generate lots of lovely debug output for this library.
+//#define DEBUG                              // Activating this enables generate lots of lovely debug output from this library.
 //#define PRINT_FOR_SERIAL_PLOTTER           // Activating this enables generate the Arduino plotter output from ServoEasing.hpp.
 
 #include "ServoEasing.hpp"

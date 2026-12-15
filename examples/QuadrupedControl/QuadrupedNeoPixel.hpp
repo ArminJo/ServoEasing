@@ -27,7 +27,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #ifndef _QUADRUPED_NEOPIXEL_HPP
@@ -41,7 +41,7 @@
 
 #if defined(QUADRUPED_HAS_IR_CONTROL)
 #include "IRCommandDispatcher.h"
-#include "TinyIR.h" // for isTinyReceiverIdle()
+#include "TinyIR.h" // for isTinyIRReceiverIdle()
 #endif
 
 #if defined(QUADRUPED_ENABLE_RTTTL)
@@ -85,7 +85,7 @@ COLOR32_YELLOW, COLOR32_YELLOW, COLOR32_YELLOW, COLOR32_YELLOW, COLOR32_GREEN_QU
 void handleQuadrupedNeoPixelUpdate() {
 #if defined(QUADRUPED_HAS_IR_CONTROL)
     // do not disturb started receive of an IR command
-    if (isTinyReceiverIdle())
+    if (isTinyIRReceiverIdle())
 #endif
     {
         /*

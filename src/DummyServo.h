@@ -19,7 +19,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 /*
@@ -48,8 +48,8 @@ private:
    * Not used in this example
    */
    uint8_t servoPin;
-   int8_t min;
-   int8_t max;
+   int min; // microseconds e.g. 544 do not fit into int8_t
+   int max;
 };
 
 #endif // _DUMMY_SERVO_H

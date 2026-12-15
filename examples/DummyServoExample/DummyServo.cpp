@@ -1,10 +1,10 @@
 /*
- * DummyServo.cpp
+ * DummyServo.ino
  *
  *  Dummy servo library as example for a user provided servo library,
  *  which is activated by #define USE_USER_PROVIDED_SERVO_LIB.
  *
- *  Copyright (C) 2024  Armin Joachimsmeyer
+ *  Copyright (C) 2024-2026  Armin Joachimsmeyer
  *
  *  This file is part of ServoEasing https://github.com/ArminJo/ServoEasing.
  *
@@ -19,7 +19,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 /*

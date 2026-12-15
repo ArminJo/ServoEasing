@@ -1,5 +1,5 @@
 /*
- * PCA9685_ExpanderAndServo.cpp
+ * PCA9685_ExpanderAndServo.ino
  *
  *  Shows smooth linear movement from one servo position to another using one regular connected servo
  *  and one servo connected to PCA9685 expander board.
@@ -31,7 +31,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>
@@ -49,7 +49,7 @@
 
 //#define MAX_EASING_SERVOS 16
 
-//#define DEBUG                              // Activating this enables generate lots of lovely debug output for this library.
+//#define DEBUG                              // Activating this enables generate lots of lovely debug output from this library.
 //#define PRINT_FOR_SERIAL_PLOTTER           // Activating this enables generate the Arduino plotter output from ServoEasing.hpp.
 
 #include "ServoEasing.hpp"

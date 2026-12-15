@@ -1,5 +1,5 @@
 /*
- *  SpeedTest.cpp
+ *  SpeedTest.ino
  *
  * This example gives you a feeling how fast your servo can move, what the end position values are and which refresh rate they accept.
  * It starts with setting the servo to 90 degree, to easily put your servos to a reference position.
@@ -29,7 +29,7 @@
  *    90 degree 220 ms
  *    45 degree 115 ms
  *
- *  Copyright (C) 2019-2024  Armin Joachimsmeyer
+ *  Copyright (C) 2019-2026  Armin Joachimsmeyer
  *
  *  This file is part of ServoEasing https://github.com/ArminJo/ServoEasing.
  *
@@ -44,7 +44,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>

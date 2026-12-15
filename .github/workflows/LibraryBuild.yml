@@ -187,10 +187,10 @@ jobs:
 
       # First of all, we clone the repo using the `checkout` action.
       - name: Checkout
-        uses: actions/checkout@master
+        uses: actions/checkout@v7
 
 #      - name: Arduino Lint
-#        uses: arduino/arduino-lint-action@v1
+#        uses: arduino/arduino-lint-action@v3
 #        with:
 #          library-manager: update
 

@@ -1,33 +1,34 @@
 # ServoEasing examples
 All examples with up to 2 Servos can be used without modifications with the [Lightweight Servo library](https://github.com/ArminJo/LightweightServo)
-for AVR by by [activating the line `#define USE_LIGHTWEIGHT_SERVO_LIB`](https://github.com/ArminJo/ServoEasing#using-the-included-lightweight-servo-library).
+for AVR by [activating the line `#define USE_LIGHTWEIGHT_SERVO_LIBRARY`](https://github.com/ArminJo/ServoEasing?tab=readme-ov-file#using-the-included-lightweight-servo-library-for-atmega328-and-atmega2560).
 
 YouTube video of SymmetricEasing and AsymmetricEasing example
 
 [![Demonstration of different servo easings](https://i.ytimg.com/vi/fC9uxdOBhfA/hqdefault.jpg)](https://www.youtube.com/watch?v=fC9uxdOBhfA)
 
 # Table of contents
-- [Simple](#simple)
-- [SimpleCallback](#simplecallback)
-- [OneServo](#oneservo)
-  * [PCA9685_Expander](#pca9685_expander)
-- [TwoServos](#twoservos)
-- [ThreeServos](#threeservos)
-- [ConsecutiveEasingsWithCallback](#consecutiveeasingswithcallback)
-- [SymmetricEasing](#symmetriceasing)
-- [AsymmetricEasing](#asymmetriceasing)
-- [ContinuousRotatingServo](#continuousrotatingservo)
-- [LightweightServoExample](#lightweightservoexample)
-- [CatMover](#catmover)
+- [Simple](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#simple)
+- [SimpleCallback](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#simplecallback)
+- [OneServo](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#oneservo)
+  * [PCA9685_Expander](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#pca9685_expander)
+- [TwoServos](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#twoservos)
+- [ThreeServos](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#threeservos)
+- [ConsecutiveEasingsWithCallback](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#consecutiveeasingswithcallback)
+- [SymmetricEasing](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#symmetriceasing)
+- [AsymmetricEasing](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#asymmetriceasing)
+- [PrecisionEasing](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#precisioneasing)
+- [ContinuousRotatingServo](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#continuousrotatingservo)
+- [LightweightServoExample](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#lightweightservoexample)
+- [CatMover](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#catmover)
 - [QuadrupedControl](https://github.com/ArminJo/QuadrupedControl?tab=readme-ov-file#quadrupedcontrol-a-quadruped--meped-v2-spider-robot-control-library)
 - [RobotArmControl](https://github.com/ArminJo/ServoEasing/tree/master/examples/RobotArmControl#robotarmcontrol-for-a-mearm-v04-robot)
-- [PCA9685_ExpanderAndServo](#pca9685_expanderandservo)
-- [PCA9685_ExpanderFor32Servos](#pca9685_expanderfor32servos)
-- [DummyServoExample](#dummyservoexample)
-- [Servo utilities](#servo-utilities)
-  * [EndPositionsTest](#endpositionstest)
-  * [SpeedTest](#speedtest)
-- [WOKWI online examples](#wokwi-online-examples)
+- [PCA9685_ExpanderAndServo](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#pca9685_expanderandservo)
+- [PCA9685_ExpanderFor32Servos](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#pca9685_expanderfor32servos)
+- [DummyServoExample](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#dummyservoexample)
+- [Servo utilities](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#servo-utilities)
+  * [EndPositionsTest](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#endpositionstest)
+  * [SpeedTest](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#speedtest)
+- [WOKWI online examples](https://github.com/ArminJo/ServoEasing/blob/master/examples/README.md#wokwi-online-examples)
 
 # Simple
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/Simple/Simple.ino) does not use interrupts and should therefore run on any platform where the Arduino Servo library is available.<br/>
@@ -36,10 +37,10 @@ YouTube video of SymmetricEasing and AsymmetricEasing example
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/SimpleCallback/SimpleCallback.ino) shows the usage of a callback function for multiple moves independent of the main loop function.<br/>
 
 # OneServo
-[This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/OneServo/OneServo.ino) moves one Servo in different flavors. It uses different speeds and  blocking as well as interrupt commands. The internal LED blinks when using interrupt based commands.
+[This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/OneServo/OneServo.ino) moves one Servo in different flavors. It uses different speeds and blocking as well as interrupt commands. The internal LED blinks when using interrupt based commands.
 
 ## PCA9685_Expander
-This [example](https://github.com/ArminJo/ServoEasing/blob/master/examples/OneServo/OneServo.ino#L28) is the [OneServo](https://github.com/ArminJo/ServoEasing/blob/master/examples/OneServo/OneServo.ino) example with activated line `#define USE_PCA9685_SERVO_EXPANDER` to run it on a PCA9685 expander board.
+This [example](https://github.com/ArminJo/ServoEasing/blob/master/examples/OneServo/OneServo.ino#L27) is the [OneServo](https://github.com/ArminJo/ServoEasing/blob/master/examples/OneServo/OneServo.ino) example with activated line `#define USE_PCA9685_SERVO_EXPANDER` to run it on a PCA9685 expander board.
 
 # TwoServos
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/TwoServos/TwoServos.ino) shows how to move 2 servos attached at pin 9 and 10 synchronized or independently using the LightweightServo library for an ATmega328 (Uno board etc.). This saves 640 bytes program memory compared to using Arduino Servo library and reduces jitter caused by interrupt handling.<br/>
@@ -49,34 +50,34 @@ It operates the first servo from -90.0 &deg; to +90.0 &deg; using **attachWithTr
 # ThreeServos
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/ThreeServos/ThreeServos.ino) shows how to move 3 servos synchronized or independently. It demonstrates the use of `ServoEasingArray` and `ServoEasingNextPositionArray`.<br/>
 WOKWI online simulation of the ThreeServos example.<br/>
-[![WOKWI online simulation of the ThreeServo example](https://github.com/ArminJo/ServoEasing/blob/master/pictures/Wokwi_ThreeServos.png)](https://wokwi.com/arduino/projects/299552195816194570).
+[![WOKWI online simulation of the ThreeServo example](https://github.com/ArminJo/ServoEasing/raw/master/pictures/Wokwi_ThreeServos.png)](https://wokwi.com/arduino/projects/299552195816194570).
 
 # ConsecutiveEasingsWithCallback
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/ConsecutiveEasingsWithCallback/ConsecutiveEasingsWithCallback.ino) shows a trajectory consisting of 1 linear and 7 non-linear easings in flavor IN_OUT for 1 servo, followed with flavors of IN, OUT and BOUNCING.<br/>
-Note, that Back and Elastic may not be totally visible at your servo, since they use angels above 180 &deg; and below 0 &deg; in this example.<br/>
+Note, that Back and Elastic may not be totally visible at your servo, since they use angles above 180 &deg; and below 0 &deg; in this example.<br/>
 This example uses a **callback handler** and **specification arrays** to generate the movement cycle.
 **Arduino Serial Plotter** result of this example if `#define PRINT_FOR_SERIAL_PLOTTER` is enabled.<br/>
-![Arduino plot](https://github.com/ArminJo/ServoEasing/blob/master/pictures/NonlinearMovements.png)
+![Arduino plot](https://github.com/ArminJo/ServoEasing/raw/master/pictures/NonlinearMovements.png)
 
 # SymmetricEasing
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/SymmetricEasing/SymmetricEasing.ino) shows symmetric (end movement is mirror of start movement) linear, quadratic and cubic movements for 3 servos synchronously.
 **Arduino Serial Plotter** result of this example if `#define PRINT_FOR_SERIAL_PLOTTER` is enabled.<br/>
-![Arduino plot](https://github.com/ArminJo/ServoEasing/blob/master/pictures/SymmetricEasing.png)
+![Arduino plot](https://github.com/ArminJo/ServoEasing/raw/master/pictures/SymmetricEasing.png)
 
 # AsymmetricEasing
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/AsymmetricEasing/AsymmetricEasing.ino) shows asymmetric (end movement is different from start movement) non linear movements for 3 servos synchronously.
 It includes a partially **user defined easing function**  `EaseQuadraticInQuarticOut()`.
 **Arduino Serial Plotter** result of this example if `#define PRINT_FOR_SERIAL_PLOTTER` is enabled.<br/>
-![Arduino plot](https://github.com/ArminJo/ServoEasing/blob/master/pictures/AsymmetricEasing.png)
+![Arduino plot](https://github.com/ArminJo/ServoEasing/raw/master/pictures/AsymmetricEasing.png)
 
 # PrecisionEasing
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/PrecisionEasing/PrecisionEasing.ino) shows `EASE_PRECISION_OUT` type moving up/out to 135 &deg; with a bounce and way back without a bounce. 
 Then it does this again with `EASE_PRECISION_IN`, doing a bounce on moving down/in to 45 &deg;.
 **Arduino Serial Plotter** result of this example if `#define PRINT_FOR_SERIAL_PLOTTER` is enabled.<br/>
-![Arduino plot](https://github.com/ArminJo/ServoEasing/blob/master/pictures/PrecisionEasing.png)
+![Arduino plot](https://github.com/ArminJo/ServoEasing/raw/master/pictures/PrecisionEasing.png)
 
 # ContinuousRotatingServo
-[Example](https://github.com/ArminJo/ServoEasing/blob/master/examples/ContinuousRotatingServo/ContinuousRotatingServo.ino) for using the servoEasing library to create speed ramps for a continuous rotating servo. This example rely on your servos stop value being **exacly 1500 microseconds**. If the stop value of your servo is NOT exactly 1500 microseconds, you must modify the `MICROSECONDS_FOR_ROTATING_SERVO_STOP` value in the library file *ServoEasing.h*.
+[Example](https://github.com/ArminJo/ServoEasing/blob/master/examples/ContinuousRotatingServo/ContinuousRotatingServo.ino) for using the ServoEasing library to create speed ramps for a continuous rotating servo. This example relies on the stop value of your servo being **exactly 1500 microseconds**. If the stop value of your servo is NOT exactly 1500 microseconds, you must define `MICROSECONDS_FOR_ROTATING_SERVO_STOP` with the right value before `#include <ServoEasing.hpp>`.
 
 # LightweightServoExample
 [This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/LightweightServoExample/LightweightServoExample.ino) moves 2 servos attached at pin 9 and 10 using the LightweightServo library for ATmega328*.
@@ -89,7 +90,7 @@ Then it does this again with `EASE_PRECISION_IN`, doing a bounce on moving down/
 
 # PCA9685_ExpanderFor32Servos
 [Program](https://github.com/ArminJo/ServoEasing/blob/master/examples/PCA9685_ExpanderFor32Servos/PCA9685_ExpanderFor32Servos.ino) to show the usage of 2 PCA9685 expander boards with 32 servos.
-On the ESP32, the I2C library interferes with the 29 millisecond timer and therefore can only run at 100000 Hz or lower.<br/>
+On the ESP32, the I2C library interferes with the 20 millisecond timer and therefore can only run at 100000 Hz or lower.<br/>
 
 ### YouTube Video of PCA9685_ExpanderFor32Servos running
 [![Servos 16-19 and 28-31 in action](https://i.ytimg.com/vi/XMVh3IT5BgU/hqdefault.jpg)](https://youtu.be/XMVh3IT5BgU)
@@ -98,10 +99,10 @@ On the ESP32, the I2C library interferes with the 29 millisecond timer and there
 ### mePed V2 with PCA9685 expander
 | Front view | Back view |
 |-|-|
-| ![mePed V2 with PCA9685 expander](https://github.com/ArminJo/ServoEasing/blob/master/pictures/mePedWithPCA9685.jpg) | ![mePed V2 with PCA9685 expander](https://github.com/ArminJo/ServoEasing/blob/master/pictures/mePed_topWithPCA9685.jpg) |
+| ![mePed V2 with PCA9685 expander](https://github.com/ArminJo/ServoEasing/raw/master/pictures/mePedWithPCA9685.jpg) | ![mePed V2 with PCA9685 expander](https://github.com/ArminJo/ServoEasing/raw/master/pictures/mePed_topWithPCA9685.jpg) |
 
 # DummyServoExample
-[This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/PCA9685_ExpanderAndServo/DummyServoExample.ino) shows how to create and use a user provided servo library, which is activated by `#define USE_USER_PROVIDED_SERVO_LIB`.
+[This example](https://github.com/ArminJo/ServoEasing/blob/master/examples/DummyServoExample/DummyServoExample.ino) shows how to create and use a user provided servo library, which is activated by `#define USE_USER_PROVIDED_SERVO_LIB`.
 
 <br/>
 

@@ -1,7 +1,7 @@
 /*
  * LightweightServo.h
  *
- *  Copyright (C) 2019-2024  Armin Joachimsmeyer
+ *  Copyright (C) 2019-2026  Armin Joachimsmeyer
  *
  *  This file is part of ServoEasing https://github.com/ArminJo/ServoEasing.
  *
@@ -16,7 +16,7 @@
  *  See the GNU General Public License for more details.
 
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  *
  */
 
@@ -42,7 +42,7 @@
 #if defined(__AVR_ATmega2560__)
 #define LIGHTWEIGHT_SERVO_CHANNEL_A_PIN   46
 #define LIGHTWEIGHT_SERVO_CHANNEL_B_PIN   45
-#define LIGHTWEIGHT_SERVO_CHANNEL_C_PIN   44
+#define LIGHTWEIGHT_SERVO_CHANNEL_C_PIN   44 // Not supported by ServoEasing
 #elif defined(__AVR_ATmega328P__) || defined(__AVR_ATmega328__) || defined (__AVR_ATmega328PB__)
 #define LIGHTWEIGHT_SERVO_CHANNEL_A_PIN    9
 #define LIGHTWEIGHT_SERVO_CHANNEL_B_PIN   10
@@ -56,7 +56,7 @@ int writeLightweightServoPin(int aDegree, uint8_t aPin, bool aUpdateFast = false
 // The last parameter requires 8 byte more than DISABLE_SERVO_TIMER_AUTO_INITIALIZE, if false, but saves around 60 bytes anyway
 void writeMicrosecondsLightweightServoPin(int aMicroseconds, uint8_t aPin, bool aUpdateFast = false, bool aDoAutoInit = true);
 
-void setLightweightServoPulseMicrosFor0And180Degree(int aMicrosecondsForServo0Degree, int a180DegreeValue);
+void setLightweightServoPulseMicrosFor0And180Degree(int aMicrosecondsForServo0Degree, int aMicrosecondsForServo180Degree);
 void setLightweightServoRefreshRate(unsigned int aRefreshPeriodMicroseconds);
 
 // convenience functions

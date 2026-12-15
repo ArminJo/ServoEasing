@@ -19,7 +19,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  *
  */
 
@@ -31,25 +31,32 @@
 #include <avr/sleep.h>
 #include <avr/wdt.h>
 #include <stdlib.h> // for __malloc_margin
+#include <util/atomic.h> // for ATOMIC_BLOCK
+
+#if defined(__AVR_ATtiny25__) || defined(__AVR_ATtiny45__) || defined(__AVR_ATtiny85__) \
+    || defined(__AVR_ATtiny24__) || defined(__AVR_ATtiny44__) || defined(__AVR_ATtiny84__) \
+    || defined(__AVR_ATtiny87__) || defined(__AVR_ATtiny167__)
+#define WDTCSR  WDTCR
+#endif
 
 /*
  * Returns actual start of available / free heap
  * Usage for print:
  Serial.print(F("AvailableHeapStart=0x"));
- Serial.println((uint16_t) getStartOfAvailableHeap(), HEX);
+ Serial.println((uintptr_t) getStartOfAvailableHeap(), HEX);
  */
 uint8_t* getStartOfAvailableHeap(void) {
     if (__brkval == 0) {
 // __brkval is 0 if no malloc() has happened before
 //        __brkval = __malloc_heap_start;
-        __brkval = &__heap_start; // = __bss_end, the linker address of heap start
+        return (uint8_t*) &__heap_start; // = __bss_end, the linker address of heap start
     }
     return (uint8_t*) __brkval;
 }
 
 void printStartOfAvailableHeap(Print *aSerial) {
     aSerial->print(F("Heap start="));
-    aSerial->println((uint16_t) getStartOfAvailableHeap());
+    aSerial->println((uintptr_t) getStartOfAvailableHeap());
 }
 
 /*
@@ -74,14 +81,13 @@ void initStackFreeMeasurement() {
  * and the search fails with multiple mallocs and partial writing of allocated regions.
  * In this case you should initialize stack free measurement after releasing last heap block.
  */
-//#include <Arduino.h> // for Serial
 int16_t getStackMaxUsedAndUnusedSizes(uint16_t *aStackUnusedSizePointer) {
     /*
      * Search for first touched value from end of current heap.
      */
     uint16_t tStackUnused = 0;
     uint8_t *tHeapPtr = getStartOfAvailableHeap(); // __brkval
-    while (*tHeapPtr == HEAP_STACK_UNTOUCHED_VALUE && tHeapPtr <= (uint8_t*) SP) {
+    while (tHeapPtr <= (uint8_t*) SP && *tHeapPtr == HEAP_STACK_UNTOUCHED_VALUE) {
         tHeapPtr++;
         tStackUnused++;
     }
@@ -121,19 +127,19 @@ void printStackMaxUsedAndUnusedSizes(Print *aSerial) {
  */
 int16_t getHeapMaxUsedSize() {
     uint8_t *tHeapPtr = getStartOfAvailableHeap();
-    while (*tHeapPtr != HEAP_STACK_UNTOUCHED_VALUE && *(tHeapPtr + 1) != HEAP_STACK_UNTOUCHED_VALUE && tHeapPtr < (uint8_t*) SP) {
+    while (!(*tHeapPtr == HEAP_STACK_UNTOUCHED_VALUE && *(tHeapPtr + 1) == HEAP_STACK_UNTOUCHED_VALUE) && tHeapPtr < (uint8_t*) SP) {
         tHeapPtr++;
     }
 //    Serial.print(F("tHeapPtr=0x"));
-//    Serial.print((uint16_t)tHeapPtr, HEX);
+//    Serial.print((uintptr_t)tHeapPtr, HEX);
 //    Serial.print(F(" SP=0x"));
-//    Serial.print((uint16_t)SP, HEX);
+//    Serial.print((uintptr_t)SP, HEX);
 //    Serial.print(' ');
-    if ((tHeapPtr) == (uint8_t*) SP) {
+    if ((tHeapPtr) == (uint8_t *) SP) {
         return -1;
     }
     // tHeapPtr points now to lowest untouched stack position or to lowest current stack byte
-    return tHeapPtr - (uint8_t*) __malloc_heap_start;
+    return tHeapPtr - (uint8_t *) __malloc_heap_start;
 }
 
 /*
@@ -142,18 +148,13 @@ int16_t getHeapMaxUsedSize() {
  * @return true, if values changed
  */
 bool printStackMaxUsedAndUnusedSizesIfChanged(Print *aSerial) {
-    static int16_t tOldStackUsedBytes = 0;
+    static int16_t sOldStackUsedBytes = 0;
 
     uint16_t tStackUnusedBytes;
     int16_t tStackMaxUsedBytes = getStackMaxUsedAndUnusedSizes(&tStackUnusedBytes);
-    if (tOldStackUsedBytes != tStackMaxUsedBytes) {
-        tOldStackUsedBytes = tStackMaxUsedBytes;
-        aSerial->print(F("Stack used="));
-        aSerial->print(RAMEND - SP);
-        aSerial->print(F(", max used="));
-        aSerial->print(tStackMaxUsedBytes);
-        aSerial->print(F(", unused="));
-        aSerial->println(tStackUnusedBytes);
+    if (sOldStackUsedBytes != tStackMaxUsedBytes) {
+        sOldStackUsedBytes = tStackMaxUsedBytes;
+        printStackMaxUsedAndUnusedSizes(aSerial);
         return true;
     }
     return false;
@@ -181,11 +182,12 @@ void printCurrentAvailableStackSize(Print *aSerial) {
  * FreeRam - __malloc_margin (128 for ATmega328)
  */
 uint16_t getCurrentAvailableHeapSize(void) {
-    if (getCurrentAvailableStackSize() <= __malloc_margin) {
+    uint16_t tStackSize = getCurrentAvailableStackSize();
+    if (tStackSize <= __malloc_margin) {
         return 0;
     }
     // SP - __brkval - __malloc_margin
-    return getCurrentAvailableStackSize() - __malloc_margin; // (128)
+    return tStackSize - __malloc_margin; // (128)
 }
 
 /*
@@ -194,10 +196,8 @@ uint16_t getCurrentAvailableHeapSize(void) {
  * This value is never reached, since it assumes, that malloc() does not use RAMEND, but SP for computing the margin :-(
  */
 uint16_t getTheoreticalMaximumAvailableHeapSize(void) {
-    if (RAMEND <= __malloc_margin) {
-        return 0;
-    }
-    return (RAMEND - RAMSTART) - __malloc_margin; // (128)
+    uint16_t tTotal = (RAMEND + 1) - (uint16_t) &__heap_start;
+    return (tTotal <= __malloc_margin) ? 0 : tTotal - __malloc_margin;
 }
 
 /*
@@ -214,45 +214,39 @@ void printCurrentAvailableHeapSize(Print *aSerial) {
  */
 void printCurrentAvailableHeapSizeSimple(Print *aSerial) {
     aSerial->print(F("available="));
-    aSerial->println(SP - (int16_t) __brkval + 1 - ((int16_t) __malloc_margin));
+    aSerial->println(SP - (uint16_t) __brkval + 1 - ((uint16_t) __malloc_margin));
 }
-
-// This define is in AVRUtils.h
-//#define PRINT_AVAILABLE_HEAP   Serial.print(F("available="));Serial.println(SP - (int16_t) __brkval + 1 - HEURISTIC_ADDITIONAL_MALLOC_MARGIN - ((int16_t) __malloc_margin))
 
 void printBaseRAMData(Print *aSerial) {
     // __malloc_heap_end seems to be 0
     aSerial->print(F("__malloc_heap_start="));
-    aSerial->print((uint16_t) __malloc_heap_start); // = initialized with __bss_end, __heap_start in lst file
+    aSerial->print((uintptr_t) __malloc_heap_start); // = initialized with __bss_end, __heap_start in lst file
     aSerial->print(F("|0x"));
-    aSerial->print((uint16_t) __malloc_heap_start, HEX);
+    aSerial->print((uintptr_t) __malloc_heap_start, HEX);
 
     aSerial->print(F(", &__heap_start="));
-    aSerial->print((uint16_t) &__heap_start); //  = __bss_end, the linker address of heap start
+    aSerial->print((uintptr_t) &__heap_start); //  = __bss_end, the linker address of heap start
     aSerial->print(F("|0x"));
-    aSerial->print((uint16_t) &__heap_start, HEX);
+    aSerial->print((uintptr_t) &__heap_start, HEX);
 
     aSerial->print(F(", __brkval="));
-    aSerial->print((uint16_t) __brkval); // The largest address just not allocated so far / start of available / free heap, initialized at first malloc()
+    aSerial->print((uintptr_t) __brkval); // The largest address just not allocated so far / start of available / free heap, initialized at first malloc()
     aSerial->print(F("|0x"));
-    aSerial->print((uint16_t) __brkval, HEX);
+    aSerial->print((uintptr_t) __brkval, HEX);
 
     aSerial->print(F(", __malloc_margin="));
-    aSerial->print((uint16_t) __malloc_margin); // =128
+    aSerial->print((uintptr_t) __malloc_margin); // =128
 
     aSerial->print(F(", SP="));
-    aSerial->print((uint16_t) SP);
+    aSerial->print((uintptr_t) SP);
     aSerial->print(F("|0x"));
-    aSerial->print((uint16_t) SP, HEX);
+    aSerial->print((uintptr_t) SP, HEX);
 
-    /*
-     * The next 2 entries seems to be always 0
-     */
     aSerial->print(F(", __malloc_heap_end="));
-    aSerial->print((uint16_t) __malloc_heap_end);
+    aSerial->print((uintptr_t) __malloc_heap_end);
 
     aSerial->print(F(", __flp="));
-    aSerial->print((uint16_t) __flp); // The largest address just not allocated so far / start of available / free heap, initialized at first malloc()
+    aSerial->print((uintptr_t) __flp); // Pointer to free list
     aSerial->println();
 }
 
@@ -275,10 +269,10 @@ void printBaseRAMData(Print *aSerial) {
 void printRAMAndStackInfo(Print *aSerial) {
 
     aSerial->print(F("Data+BSS="));
-    aSerial->print((int16_t) &__heap_start - RAMSTART);
+    aSerial->print((uintptr_t) &__heap_start - RAMSTART);
 
     aSerial->print(F(". Heap: used="));
-    aSerial->print((uint16_t) getStartOfAvailableHeap() - (int16_t) &__heap_start);
+    aSerial->print((uintptr_t) getStartOfAvailableHeap() - (int16_t) &__heap_start);
     aSerial->print(F(", max written=")); // If stack uses total heap, we see the stack size here :-(
     aSerial->print(getHeapMaxUsedSize());
     aSerial->print(F(", max available="));
@@ -353,7 +347,7 @@ void testCallocSizesAndPrint(Print *aSerial) {
         } else {
             tLastMallocPtr = tMallocPtr;
             aSerial->print(F("=0x"));
-            aSerial->print((uint16_t) tLastMallocPtr, HEX);
+            aSerial->print((uintptr_t) tLastMallocPtr, HEX);
             aSerial->print(F(" ->"));
 
             *tLastMallocPtr = HEAP_STACK_UNTOUCHED_VALUE; // For testing detection using 2 consecutive HEAP_STACK_UNTOUCHED_VALUE
@@ -365,18 +359,6 @@ void testCallocSizesAndPrint(Print *aSerial) {
 /********************************************
  * SLEEP AND WATCHDOG STUFF
  ********************************************/
-
-#ifndef _MILLIS_UTILS_H
-// copied from MillisUtils.h
-/*
- * storage for millis value to enable compensation for interrupt disable at signal acquisition etc.
- */
-#if defined(__AVR_ATtiny25__) || defined(__AVR_ATtiny45__) || defined(__AVR_ATtiny85__)  || defined(__AVR_ATtiny87__) || defined(__AVR_ATtiny167__)
-#define timer0_millis millis_timer_millis // The ATTinyCore libraries use other variable name in wiring.c
-#endif
-
-extern volatile unsigned long timer0_millis;
-#endif // MILLIS_UTILS_H_
 
 /*
  * For sleep modes see sleep.h
@@ -400,20 +382,8 @@ void initSleep(uint8_t tSleepMode) {
  * WDTO_1S to WDTO_8S
  */
 void initPeriodicSleepWithWatchdog(uint8_t tSleepMode, uint8_t aWatchdogPrescaler) {
-    sleep_enable()
-    ;
-    set_sleep_mode(tSleepMode);
-    MCUSR = ~_BV(WDRF); // Clear WDRF in MCUSR
-
-#if defined(__AVR_ATtiny25__) || defined(__AVR_ATtiny45__) || defined(__AVR_ATtiny85__) \
-    || defined(__AVR_ATtiny24__) || defined(__AVR_ATtiny44__) || defined(__AVR_ATtiny84__) \
-    || defined(__AVR_ATtiny87__) || defined(__AVR_ATtiny167__)
-#define WDTCSR  WDTCR
-#endif
-    // Watchdog interrupt enable + reset interrupt flag -> needs ISR(WDT_vect)
-    uint8_t tWDTCSR = _BV(WDIE) | _BV(WDIF) | (aWatchdogPrescaler & 0x08 ? _WD_PS3_MASK : 0x00) | (aWatchdogPrescaler & 0x07); // handles that the WDP3 bit is in bit 5 of the WDTCSR register,
-    WDTCSR = _BV(WDCE) | _BV(WDE); // clear lock bit for 4 cycles by writing 1 to WDCE AND WDE
-    WDTCSR = tWDTCSR; // set final Value
+    initSleep(tSleepMode);
+    initTimeoutWithWatchdog(aWatchdogPrescaler);
 }
 
 /*
@@ -425,16 +395,13 @@ void initPeriodicSleepWithWatchdog(uint8_t tSleepMode, uint8_t aWatchdogPrescale
  */
 void initTimeoutWithWatchdog(uint8_t aWatchdogPrescaler) {
     MCUSR = ~_BV(WDRF); // Clear WDRF in MCUSR
-
-#if defined(__AVR_ATtiny25__) || defined(__AVR_ATtiny45__) || defined(__AVR_ATtiny85__) \
-    || defined(__AVR_ATtiny24__) || defined(__AVR_ATtiny44__) || defined(__AVR_ATtiny84__) \
-    || defined(__AVR_ATtiny87__) || defined(__AVR_ATtiny167__)
-#define WDTCSR  WDTCR
-#endif
     // Watchdog interrupt enable + reset interrupt flag -> needs ISR(WDT_vect)
     uint8_t tWDTCSR = _BV(WDIE) | _BV(WDIF) | (aWatchdogPrescaler & 0x08 ? _WD_PS3_MASK : 0x00) | (aWatchdogPrescaler & 0x07); // handles that the WDP3 bit is in bit 5 of the WDTCSR register,
+    uint8_t tSREG = SREG;
+    cli();
     WDTCSR = _BV(WDCE) | _BV(WDE); // clear lock bit for 4 cycles by writing 1 to WDCE AND WDE
     WDTCSR = tWDTCSR; // set final Value
+    SREG = tSREG;
 }
 
 /*
@@ -442,42 +409,37 @@ void initTimeoutWithWatchdog(uint8_t aWatchdogPrescaler) {
  *                           0 (15 ms) to 3(120 ms), 4 (250 ms) up to 9 (8000 ms)
  */
 uint16_t computeSleepMillis(uint8_t aWatchdogPrescaler) {
-    uint16_t tResultMillis = 8000;
-    for (uint8_t i = 0; i < (9 - aWatchdogPrescaler); ++i) {
-        tResultMillis = tResultMillis / 2;
+    if (aWatchdogPrescaler > 9) {
+        aWatchdogPrescaler = 9; // WDTO_8S is maximum
     }
-    return tResultMillis + DEFAULT_MILLIS_FOR_WAKEUP_AFTER_POWER_DOWN; // + for the (default) startup time. !!! But this depends from Clock Source and sleep mode !!!
+    // 8000 / 2^(9 - aWatchdogPrescaler)
+    return (8000 >> (9 - aWatchdogPrescaler)) + DEFAULT_MILLIS_FOR_WAKEUP_AFTER_POWER_DOWN; // + for the (default) startup time. !!! But this depends from Clock Source and sleep mode !!!
 }
 
 /*
  * @param aWatchdogPrescaler (see wdt.h) can be one of WDTO_15MS, 30, 60, 120, 250, WDTO_500MS, WDTO_1S to WDTO_8S
  *                           0 (15 ms) to 3(120 ms), 4 (250 ms) up to 9 (8000 ms)
- *                           ! I have see + 30 % deviation from nominal WDT clock!
+ *                           ! I have seen + 30 % deviation from nominal WDT clock!
  * @param aAdjustMillis if true, adjust the Arduino internal millis counter the get quite correct millis()
  * results even after sleep, since the periodic 1 ms timer interrupt is disabled while sleeping.
  * Interrupts are enabled before sleep!
  * !!! Do not forget to call e.g. noTone() or  Serial.flush(); to wait for the last character to be sent, and/or disable interrupt sources before !!!
+ * !!! Otherwise this interrupt will wake up the CPU and add aAdjustMillis!!!
  */
 void sleepWithWatchdog(uint8_t aWatchdogPrescaler, bool aAdjustMillis) {
     MCUSR = 0; // Clear MCUSR to enable a correct interpretation of MCUSR after reset
-    ADCSRA &= ~ADEN; // disable ADC just before sleep -> saves 200 uA
+    ADCSRA &= ~_BV(ADEN); // disable ADC just before sleep -> saves 200 uA
 
     // use wdt_enable() since it handles that the WDP3 bit is in bit 5 of the WDTCSR register
     wdt_enable(aWatchdogPrescaler);
 
-#if defined(__AVR_ATtiny25__) || defined(__AVR_ATtiny45__) || defined(__AVR_ATtiny85__) || defined(__AVR_ATtiny87__) || defined(__AVR_ATtiny167__)
-#  if !defined(timer0_millis)
-#define timer0_millis millis_timer_millis // The ATTinyCore + Digispark libraries use millis_timer_millis in wiring.c
-#  endif
-#define WDTCSR  WDTCR
-#endif
     WDTCSR |= _BV(WDIE) | _BV(WDIF); // Watchdog interrupt enable + reset interrupt flag -> requires ISR(WDT_vect)
     sei();         // Enable interrupts, to get the watchdog interrupt, which will wake us up
     sleep_cpu();   // The watchdog interrupt will wake us up from sleep
 
     // We wake up here :-)
     wdt_disable(); // Because next interrupt will otherwise lead to a reset, since wdt_enable() sets WDE / Watchdog System Reset Enable
-    ADCSRA |= ADEN;
+    ADCSRA |= _BV(ADEN);
 
     /*
      * Since timer clock may be disabled adjust millis only if not slept in IDLE mode (SM2...0 bits are 000)
@@ -489,28 +451,12 @@ void sleepWithWatchdog(uint8_t aWatchdogPrescaler, bool aAdjustMillis) {
 #else
     if (aAdjustMillis && (SMCR & ((_BV(SM1) | _BV(SM0)))) != 0) {
 #endif
-        timer0_millis += computeSleepMillis(aWatchdogPrescaler);
+        uint16_t tSleepMillis = computeSleepMillis(aWatchdogPrescaler); // compute outside of the locked section
+        ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+        {
+            timer0_millis += tSleepMillis;
+        }
     }
-}
-
-/*
- * Sample ISR for Watchdog
- * This interrupt prints the timeout message
- */
-//ISR(WDT_vect) {
-//    wdt_reset();
-//    myLCD.setCursor(0, 3);
-//    myLCD.print(F("No voltage detected "));
-//}
-/*
- * 0 -> %1
- * _BV(CLKPS0) -> %2
- * _BV(CLKPS1) -> %4
- * _BV(CLKPS1) | _BV(CLKPS0) -> 8 etc. up to 256
- */
-void setclockDivisionFactor(uint8_t aDivisionBits) {
-    CLKPR = _BV(CLKPCE);
-    CLKPR = aDivisionBits;
 }
 
 #endif // defined(__AVR__)
