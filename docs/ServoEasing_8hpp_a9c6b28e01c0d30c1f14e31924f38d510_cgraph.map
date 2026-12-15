@@ -1,7 +1,8 @@
 <map id="writeAllServos" name="writeAllServos">
-<area shape="rect" id="node1" title=" " alt="" coords="5,48,111,76"/>
-<area shape="rect" id="node2" href="$classServoEasing.html#a04d5810d2c64ebbf6d366f1aec177300" title="Tested value of 400 for my PCA9685 expander 10/25 (was effectively 382 us / &#45; 2 %,..." alt="" coords="159,48,290,76"/>
-<area shape="rect" id="node3" href="$classServoEasing.html#a73ac74e0a95214ae633658fef405f13a" title="Internal function Before sending the value to the underlying Servo library, trim and reverse is appli..." alt="" coords="345,5,564,49"/>
-<area shape="rect" id="node5" href="$classServoEasing.html#a824313fe58b55a34f876c8ff19b6e912" title="We have around 10 us per degree Used to convert (external) provided degree values to internal microse..." alt="" coords="338,73,571,117"/>
-<area shape="rect" id="node4" href="$classServo.html#ac7fe3d6d2ea285ead98814bcfc417029" title=" " alt="" coords="619,13,792,41"/>
+<area shape="rect" id="node1" title=" " alt="" coords="5,73,111,101"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#a04d5810d2c64ebbf6d366f1aec177300" title="Tested value of 400 for my PCA9685 expander 10/25 (was effectively 382 us / &#45; 2 %,..." alt="" coords="159,73,290,101"/>
+<area shape="rect" id="node3" href="$classServoEasing.html#a98e8d6bf68486fe612e18e02d270c176" title="Internal function Before sending the value to the underlying Servo library, trim and reverse is appli..." alt="" coords="345,43,564,71"/>
+<area shape="rect" id="node6" href="$classServoEasing.html#ad5ca65a0b86b9a4d0cb865cb181f588b" title="We have around 10 us per degree Used to convert (external) provided degree values to internal microse..." alt="" coords="338,95,571,139"/>
+<area shape="rect" id="node4" href="$classServoEasing.html#a7fbf3627ff926980fa2b7ecf49f53f69" title=" " alt="" coords="619,5,821,49"/>
+<area shape="rect" id="node5" href="$classServo.html#ac7fe3d6d2ea285ead98814bcfc417029" title=" " alt="" coords="634,73,806,101"/>
 </map>

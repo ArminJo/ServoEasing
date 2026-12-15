@@ -1,0 +1,4 @@
+<map id="ServoEasing::_computeMillisForCompleteMove" name="ServoEasing::_computeMillisForCompleteMove">
+<area shape="rect" id="node1" title="Internal function, common part of the startEaseTo() functions Computes the duration as integer,..." alt="" coords="227,5,417,49"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#ae3c79612a6986920c24112bf637cbd78" title="Computes the duration of the move from the speed and calls startEaseToD()" alt="" coords="5,13,179,41"/>
+</map>

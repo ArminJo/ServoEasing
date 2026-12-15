@@ -1,11 +1,12 @@
 <map id="ServoEasing::printEasingType" name="ServoEasing::printEasingType">
-<area shape="rect" id="node1" title=" " alt="" coords="696,84,893,112"/>
-<area shape="rect" id="node2" href="$classServoEasing.html#a08f9f4edf145eef15a5a7d7f04858925" title="Prints values which may change from move to move." alt="" coords="468,84,648,112"/>
-<area shape="rect" id="node3" href="$classServoEasing.html#a61415b921c9d15ce7aebd8425e1b4e7f" title="Do a printDynamic() and a printStatic()" alt="" coords="264,57,392,85"/>
-<area shape="rect" id="node4" href="$classServoEasing.html#a3fc76128ba052768df22ac28503a6f10" title="Sets up all the values required for a smooth move to new value Lower level function with time instead..." alt="" coords="237,109,420,137"/>
-<area shape="rect" id="node5" href="$classServoEasing.html#ab451c457f9e08ac17061cee812936912" title=" " alt="" coords="19,5,175,33"/>
-<area shape="rect" id="node6" href="$classServoEasing.html#ae373bfcaec45e822ddd0503a2eb7f269" title="stay at the position for aMillisToWait Used as delay for callback" alt="" coords="8,57,186,85"/>
-<area shape="rect" id="node7" href="$classServoEasing.html#ac5d085c2eb06b4fa2a3bdc3d914c740b" title="Sets easing parameter, but does not start." alt="" coords="9,109,185,137"/>
-<area shape="rect" id="node8" href="$classServoEasing.html#ae3c79612a6986920c24112bf637cbd78" title="Compute the MillisForCompleteMove parameter for use of startEaseToD() function and handle CALL_STYLE_..." alt="" coords="10,161,184,189"/>
-<area shape="rect" id="node9" href="$classServoEasing.html#aeda1d4eb1459807f3b74554694c0ee6b" title=" " alt="" coords="5,213,189,241"/>
+<area shape="rect" id="node1" title=" " alt="" coords="925,88,1121,116"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#a08f9f4edf145eef15a5a7d7f04858925" title="Prints values which may change from move to move." alt="" coords="696,88,877,116"/>
+<area shape="rect" id="node3" href="$classServoEasing.html#af2e0be097a64f26cf7f00dae69b741d8" title="Internal function, common part of all startEaseToD() functions and noMovement()" alt="" coords="468,49,648,93"/>
+<area shape="rect" id="node10" href="$classServoEasing.html#a61415b921c9d15ce7aebd8425e1b4e7f" title="Do a printDynamic() and a printStatic()" alt="" coords="494,117,622,145"/>
+<area shape="rect" id="node4" href="$classServoEasing.html#ae373bfcaec45e822ddd0503a2eb7f269" title="stay at the position for aMillisToWait Used as delay for callback Does not change ServoEasingNextPosi..." alt="" coords="239,32,418,60"/>
+<area shape="rect" id="node5" href="$classServoEasing.html#aeb31b1ade36633957f5352d2eef8d199" title="Sets up all the values required for a smooth move to new value Lower level function with time instead..." alt="" coords="237,84,420,112"/>
+<area shape="rect" id="node6" href="$classServoEasing.html#aa33f5db3a12199dedfe357f473d648dc" title="Blocking move without interrupt, using duration instead of speed." alt="" coords="19,5,175,33"/>
+<area shape="rect" id="node7" href="$classServoEasing.html#a4c83a2c1a63230a1ad3bc894ddd567b7" title="Sets easing parameter, but does not start." alt="" coords="9,57,185,85"/>
+<area shape="rect" id="node8" href="$classServoEasing.html#ae3c79612a6986920c24112bf637cbd78" title="Computes the duration of the move from the speed and calls startEaseToD()" alt="" coords="10,109,184,137"/>
+<area shape="rect" id="node9" href="$classServoEasing.html#a733c7955a49f0439b1338620f2fab047" title=" " alt="" coords="5,161,189,189"/>
 </map>

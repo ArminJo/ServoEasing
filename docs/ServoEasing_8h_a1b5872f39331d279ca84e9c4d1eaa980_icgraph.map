@@ -1,0 +1,4 @@
+<map id="setEaseToForAllServosSynchronizeAndWaitForAllServosToStop" name="setEaseToForAllServosSynchronizeAndWaitForAllServosToStop">
+<area shape="rect" id="node1" title="Synchronize and blocking wait until all servos are stopped Take the longer duration in order to move ..." alt="" coords="243,5,473,49"/>
+<area shape="rect" id="node2" href="$ServoEasing_8hpp.html#a3225cc894f78b7f8b2552561d150052c" title=" " alt="" coords="5,5,195,49"/>
+</map>

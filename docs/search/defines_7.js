@@ -1,19 +1,10 @@
 var searchData=
 [
-  ['part_5fof_5fbounce_5fmovement_445',['PART_OF_BOUNCE_MOVEMENT',['../ServoEasing_8hpp.html#a6c5cb6740078ce53cb3d4e3c9c117b31',1,'ServoEasing.hpp']]],
-  ['part_5fof_5fbounce_5fmovement_5fhalf_446',['PART_OF_BOUNCE_MOVEMENT_HALF',['../ServoEasing_8hpp.html#a30940c398cc32ec0459309c7fbffd9b2',1,'ServoEasing.hpp']]],
-  ['part_5fof_5flinear_5fmovement_447',['PART_OF_LINEAR_MOVEMENT',['../ServoEasing_8hpp.html#a19e388df48ae5153ea2f3ab20ca771c6',1,'ServoEasing.hpp']]],
-  ['pca9685_5factual_5fclock_5ffrequency_448',['PCA9685_ACTUAL_CLOCK_FREQUENCY',['../ServoEasing_8h.html#a4c0f2824d70351c5f5294bb5ce46bf2d',1,'ServoEasing.h']]],
-  ['pca9685_5fdefault_5faddress_449',['PCA9685_DEFAULT_ADDRESS',['../ServoEasing_8h.html#aa232f585da2fa28c72a68619330a39a3',1,'ServoEasing.h']]],
-  ['pca9685_5ffirst_5fpwm_5fregister_450',['PCA9685_FIRST_PWM_REGISTER',['../ServoEasing_8h.html#aa3510e6c93190162becb5cb71f380f97',1,'ServoEasing.h']]],
-  ['pca9685_5fgeneral_5fcall_5faddress_451',['PCA9685_GENERAL_CALL_ADDRESS',['../ServoEasing_8h.html#a11664861bb7a512707f6f036365a559a',1,'ServoEasing.h']]],
-  ['pca9685_5fmax_5fchannels_452',['PCA9685_MAX_CHANNELS',['../ServoEasing_8h.html#a659d30c7e1a29844544905018a433642',1,'ServoEasing.h']]],
-  ['pca9685_5fmode1_5fextclk_453',['PCA9685_MODE1_EXTCLK',['../ServoEasing_8h.html#ab5d45f72d44f9823c8ecd8f020dc3dfa',1,'ServoEasing.h']]],
-  ['pca9685_5fmode1_5fregister_454',['PCA9685_MODE1_REGISTER',['../ServoEasing_8h.html#af6fb6b546be9427e8e166e48cc77f19d',1,'ServoEasing.h']]],
-  ['pca9685_5fmode_5f1_5fautoincrement_455',['PCA9685_MODE_1_AUTOINCREMENT',['../ServoEasing_8h.html#a4c06331d7e1ab0acadf78c66251da400',1,'ServoEasing.h']]],
-  ['pca9685_5fmode_5f1_5frestart_456',['PCA9685_MODE_1_RESTART',['../ServoEasing_8h.html#ad180064065063865e21a66d4fd09cdcb',1,'ServoEasing.h']]],
-  ['pca9685_5fmode_5f1_5fsleep_457',['PCA9685_MODE_1_SLEEP',['../ServoEasing_8h.html#a5caf894a0b655a5a2b216902696b52be',1,'ServoEasing.h']]],
-  ['pca9685_5fprescale_5fregister_458',['PCA9685_PRESCALE_REGISTER',['../ServoEasing_8h.html#ac15e4b17fc0312a5b59f410dd9300f34',1,'ServoEasing.h']]],
-  ['pca9685_5fprescaler_5ffor_5f20_5fms_459',['PCA9685_PRESCALER_FOR_20_MS',['../ServoEasing_8h.html#a3f85596f6f65392127bd5ee0f40dc8c7',1,'ServoEasing.h']]],
-  ['pca9685_5fsoftware_5freset_460',['PCA9685_SOFTWARE_RESET',['../ServoEasing_8h.html#a07abdc6a4cfc3d11b4698c17941e2e13',1,'ServoEasing.h']]]
+  ['servo_5frefresh_5ffrequency_468',['SERVO_REFRESH_FREQUENCY',['../ServoEasing_8h.html#afd1ab5bf851d90f4acee268d98b1b12c',1,'ServoEasing.h']]],
+  ['servo_5frefresh_5finterval_5fmicros_469',['SERVO_REFRESH_INTERVAL_MICROS',['../ServoEasing_8h.html#aac19c68a03da3e996f1dbf9a73edaba4',1,'ServoEasing.h']]],
+  ['servo_5frefresh_5finterval_5fmillis_470',['SERVO_REFRESH_INTERVAL_MILLIS',['../ServoEasing_8h.html#a602f75bb0f287bba1a7669c7c86d315b',1,'ServoEasing.h']]],
+  ['start_5fease_5fto_5fspeed_471',['START_EASE_TO_SPEED',['../ServoEasing_8h.html#a8d7910ca1ebb5e739db2ea4e0abf26f7',1,'ServoEasing.h']]],
+  ['start_5fupdate_5fby_5finterrupt_472',['START_UPDATE_BY_INTERRUPT',['../ServoEasing_8h.html#ae18424ee5bc1a0fc1b2545bb6b9f935a',1,'ServoEasing.h']]],
+  ['str_473',['STR',['../ServoEasing_8h.html#a18d295a837ac71add5578860b55e5502',1,'ServoEasing.h']]],
+  ['str_5fhelper_474',['STR_HELPER',['../ServoEasing_8h.html#a890d84b9b5d0b0aede9eea1092a7a10a',1,'ServoEasing.h']]]
 ];

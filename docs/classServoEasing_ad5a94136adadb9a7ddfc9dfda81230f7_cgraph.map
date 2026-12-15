@@ -1,6 +1,11 @@
 <map id="ServoEasing::attach" name="ServoEasing::attach">
-<area shape="rect" id="node1" title="Attaches servo to pin and sets the servo timing parameters." alt="" coords="5,32,145,60"/>
-<area shape="rect" id="node2" href="$classServo.html#a70076d9a77de97241badd1f377817219" title=" " alt="" coords="224,5,324,33"/>
-<area shape="rect" id="node3" href="$classServoEasing.html#a6d11dcb885fceb6a6d0eedaae19ba5b0" title="Prints values which normally does NOT change from move to move." alt="" coords="193,57,355,85"/>
-<area shape="rect" id="node4" href="$classServoEasing.html#a4d1403dd5e0793195514e96b390aec91" title="Used to convert e.g." alt="" coords="403,49,587,93"/>
+<area shape="rect" id="node1" title="Attaches servo to pin and sets the servo timing parameters." alt="" coords="5,100,145,128"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#ad3edfd887b0e5b6266d88e236e8a7e6b" title="Internal function, puts this servo into ServoEasingArray at the first free position and sets mServoIn..." alt="" coords="228,5,392,49"/>
+<area shape="rect" id="node3" href="$classServoEasing.html#af3d9a5a8e4331fdf61d4748483a00efe" title=" " alt="" coords="193,73,428,101"/>
+<area shape="rect" id="node7" href="$classServo.html#a70076d9a77de97241badd1f377817219" title=" " alt="" coords="261,125,360,153"/>
+<area shape="rect" id="node8" href="$classServoEasing.html#a6d11dcb885fceb6a6d0eedaae19ba5b0" title="Prints values which normally does NOT change from move to move." alt="" coords="229,177,392,205"/>
+<area shape="rect" id="node4" href="$classServoEasing.html#a98e8d6bf68486fe612e18e02d270c176" title="Internal function Before sending the value to the underlying Servo library, trim and reverse is appli..." alt="" coords="476,73,695,101"/>
+<area shape="rect" id="node5" href="$classServoEasing.html#a7fbf3627ff926980fa2b7ecf49f53f69" title=" " alt="" coords="743,36,945,80"/>
+<area shape="rect" id="node6" href="$classServo.html#ac7fe3d6d2ea285ead98814bcfc417029" title=" " alt="" coords="758,104,930,132"/>
+<area shape="rect" id="node9" href="$classServoEasing.html#a2b8bf31336aec0daecbb790d97c9ad45" title="Used to convert e.g." alt="" coords="494,169,678,213"/>
 </map>

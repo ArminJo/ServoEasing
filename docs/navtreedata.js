@@ -49,7 +49,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "DummyServo_8h.html",
-"classServoEasing.html#a824313fe58b55a34f876c8ff19b6e912"
+"classServoEasing.html#a8108cff79b2c90da4b3dad59828d24ed"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

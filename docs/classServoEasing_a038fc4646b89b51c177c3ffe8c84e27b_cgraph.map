@@ -1,6 +1,8 @@
 <map id="ServoEasing::reattach" name="ServoEasing::reattach">
-<area shape="rect" id="node1" title=" " alt="" coords="5,44,156,72"/>
-<area shape="rect" id="node2" href="$classServoEasing.html#a73ac74e0a95214ae633658fef405f13a" title="Internal function Before sending the value to the underlying Servo library, trim and reverse is appli..." alt="" coords="204,5,423,49"/>
-<area shape="rect" id="node4" href="$classServo.html#a70076d9a77de97241badd1f377817219" title=" " alt="" coords="264,73,363,101"/>
-<area shape="rect" id="node3" href="$classServo.html#ac7fe3d6d2ea285ead98814bcfc417029" title=" " alt="" coords="471,13,643,41"/>
+<area shape="rect" id="node1" title="Like attach, but keep end position values, trim and reverse of last attach()." alt="" coords="5,73,156,101"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#ad3edfd887b0e5b6266d88e236e8a7e6b" title="Internal function, puts this servo into ServoEasingArray at the first free position and sets mServoIn..." alt="" coords="231,5,396,49"/>
+<area shape="rect" id="node3" href="$classServoEasing.html#a98e8d6bf68486fe612e18e02d270c176" title="Internal function Before sending the value to the underlying Servo library, trim and reverse is appli..." alt="" coords="204,73,423,101"/>
+<area shape="rect" id="node6" href="$classServo.html#a70076d9a77de97241badd1f377817219" title=" " alt="" coords="264,125,363,153"/>
+<area shape="rect" id="node4" href="$classServoEasing.html#a7fbf3627ff926980fa2b7ecf49f53f69" title=" " alt="" coords="471,36,672,80"/>
+<area shape="rect" id="node5" href="$classServo.html#ac7fe3d6d2ea285ead98814bcfc417029" title=" " alt="" coords="486,104,658,132"/>
 </map>

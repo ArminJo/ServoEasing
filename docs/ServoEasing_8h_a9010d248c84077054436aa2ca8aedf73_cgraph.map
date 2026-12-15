@@ -1,0 +1,28 @@
+<map id="setEaseToDForAllServos" name="setEaseToDForAllServos">
+<area shape="rect" id="node1" title="Sets target position using content of ServoEasingNextPositionArray and use aMillisForMove instead of ..." alt="" coords="5,136,174,164"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#ac57f38cc7184a1d968f8db03bd2a5815" title=" " alt="" coords="222,136,397,164"/>
+<area shape="rect" id="node3" href="$classServoEasing.html#aeb31b1ade36633957f5352d2eef8d199" title="Sets up all the values required for a smooth move to new value Lower level function with time instead..." alt="" coords="445,136,628,164"/>
+<area shape="rect" id="node4" href="$classServoEasing.html#af2e0be097a64f26cf7f00dae69b741d8" title="Internal function, common part of all startEaseToD() functions and noMovement()" alt="" coords="676,98,857,142"/>
+<area shape="rect" id="node23" href="$classServoEasing.html#ad5ca65a0b86b9a4d0cb865cb181f588b" title="We have around 10 us per degree Used to convert (external) provided degree values to internal microse..." alt="" coords="1801,150,2034,194"/>
+<area shape="rect" id="node5" href="$ServoEasing_8hpp.html#ad98a05e05b1349df07a2a84a6ed06ae9" title="Timer1 is used for the Arduino Servo library." alt="" coords="905,218,1086,246"/>
+<area shape="rect" id="node24" href="$classServoEasing.html#a08f9f4edf145eef15a5a7d7f04858925" title="Prints values which may change from move to move." alt="" coords="905,76,1086,104"/>
+<area shape="rect" id="node6" href="$ServoEasing_8hpp.html#a1ca4b9e40346b216e2333971aa83b5a3" title="Update all servos from list and check if all servos have stopped." alt="" coords="1145,218,1319,246"/>
+<area shape="rect" id="node7" href="$ServoEasing_8hpp.html#a0327b7f8ede3426c611701579f0ba9e9" title=" " alt="" coords="1378,270,1563,298"/>
+<area shape="rect" id="node8" href="$ServoEasing_8hpp.html#a12b38a954d3061ea45838d147a7cfc08" title=" " alt="" coords="1412,218,1529,246"/>
+<area shape="rect" id="node9" href="$classServoEasing.html#a8b62e174e0aa645dc3a507ee53c82fd4" title=" " alt="" coords="1611,218,1753,246"/>
+<area shape="rect" id="node10" href="$classServoEasing.html#a98e8d6bf68486fe612e18e02d270c176" title="Internal function Before sending the value to the underlying Servo library, trim and reverse is appli..." alt="" coords="1808,218,2027,246"/>
+<area shape="rect" id="node13" href="$classServoEasing.html#a889e7f6cefd62113ac55bef58959499b" title=" " alt="" coords="1811,426,2024,454"/>
+<area shape="rect" id="node11" href="$classServoEasing.html#a7fbf3627ff926980fa2b7ecf49f53f69" title=" " alt="" coords="2092,27,2294,71"/>
+<area shape="rect" id="node12" href="$classServo.html#ac7fe3d6d2ea285ead98814bcfc417029" title=" " alt="" coords="2107,176,2279,204"/>
+<area shape="rect" id="node14" href="$classServoEasing.html#a522915dbd93915dcdf60babd7a4a07c1" title="see: https://easings.net/#easeInOutBack and https://github.com/warrenm/AHEasing/blob/master/AHEasing/..." alt="" coords="2106,400,2280,428"/>
+<area shape="rect" id="node15" href="$classServoEasing.html#a21cf52b4f9c5a9f423b6693dfcf868de" title="It is very fast in the middle! see: https://easings.net/#easeInOutCirc and https://github...." alt="" coords="2098,452,2288,480"/>
+<area shape="rect" id="node16" href="$classServoEasing.html#aabe48c77b29287c27c25998216aec1b5" title=" " alt="" coords="2104,556,2282,584"/>
+<area shape="rect" id="node17" href="$classServoEasing.html#a855a7ff6b05f3008f6f63bc141b2b260" title="The simplest non linear easing function." alt="" coords="2352,556,2552,584"/>
+<area shape="rect" id="node18" href="$classServoEasing.html#abdf4a3da017795f2c2d39a02020e472f" title="!!! ATTENTION !!! we have only the out function implemented see: https://easings.net/de#easeOutBounce..." alt="" coords="2094,660,2292,688"/>
+<area shape="rect" id="node19" href="$classServoEasing.html#a66dba734c24584d0d71b6719b1cd64df" title="see: https://easings.net/#easeInOutElastic and https://github.com/warrenm/AHEasing/blob/master/AHEasi..." alt="" coords="2101,228,2285,256"/>
+<area shape="rect" id="node20" href="$classServoEasing.html#ad8f184e2329b5bb18ff1de60d933d8be" title="PRECISION (LinearWithQuadraticBounce) is like linear, but adds a 5 degree bounce in the last 20 % of ..." alt="" coords="2082,280,2304,324"/>
+<area shape="rect" id="node21" href="$classServoEasing.html#a14bfa59cd2c5f80815fbfd09b9fa0f9f" title=" " alt="" coords="2100,608,2286,636"/>
+<area shape="rect" id="node22" href="$classServoEasing.html#a1467d7fb220fd922813f4f3d17d81efa" title="Take half of negative cosines of first quadrant Is behaves almost like QUADRATIC." alt="" coords="2108,348,2278,376"/>
+<area shape="rect" id="node25" href="$classServoEasing.html#a2b8bf31336aec0daecbb790d97c9ad45" title="Used to convert e.g." alt="" coords="1140,98,1324,142"/>
+<area shape="rect" id="node26" href="$classServoEasing.html#a94909317b9b32832aecc7204e445e148" title=" " alt="" coords="1134,46,1330,74"/>
+</map>

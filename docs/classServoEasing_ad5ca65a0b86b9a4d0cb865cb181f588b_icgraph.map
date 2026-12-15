@@ -1,0 +1,31 @@
+<map id="ServoEasing::DegreeOrMicrosecondToMicroseconds" name="ServoEasing::DegreeOrMicrosecondToMicroseconds">
+<area shape="rect" id="node1" title="We have around 10 us per degree Used to convert (external) provided degree values to internal microse..." alt="" coords="2070,288,2303,332"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#ad3782fc5bf453e8da6ab84d666d6110b" title=" " alt="" coords="1785,160,2018,204"/>
+<area shape="rect" id="node3" href="$classServoEasing.html#af4e85319d188d7f3f691100739c276d1" title="Mainly for testing, since trim and reverse are applied at each write." alt="" coords="1782,228,2022,272"/>
+<area shape="rect" id="node4" href="$classServoEasing.html#aeb31b1ade36633957f5352d2eef8d199" title="Sets up all the values required for a smooth move to new value Lower level function with time instead..." alt="" coords="544,297,728,325"/>
+<area shape="rect" id="node9" href="$classServoEasing.html#a8b62e174e0aa645dc3a507ee53c82fd4" title=" " alt="" coords="1831,296,1973,324"/>
+<area shape="rect" id="node26" href="$classServoEasing.html#a04d5810d2c64ebbf6d366f1aec177300" title="Tested value of 400 for my PCA9685 expander 10/25 (was effectively 382 us / &#45; 2 %,..." alt="" coords="1836,481,1968,509"/>
+<area shape="rect" id="node5" href="$classServoEasing.html#aa33f5db3a12199dedfe357f473d648dc" title="Blocking move without interrupt, using duration instead of speed." alt="" coords="280,185,436,213"/>
+<area shape="rect" id="node6" href="$classServoEasing.html#a4c83a2c1a63230a1ad3bc894ddd567b7" title="Sets easing parameter, but does not start." alt="" coords="270,297,446,325"/>
+<area shape="rect" id="node7" href="$classServoEasing.html#ae3c79612a6986920c24112bf637cbd78" title="Computes the duration of the move from the speed and calls startEaseToD()" alt="" coords="271,349,444,377"/>
+<area shape="rect" id="node8" href="$classServoEasing.html#a733c7955a49f0439b1338620f2fab047" title=" " alt="" coords="266,245,450,273"/>
+<area shape="rect" id="node10" href="$classServoEasing.html#a55e0c148a22b879ed650416d7a8357ef" title="Internal function, common part of the blocking easeTo() and easeToD() functions Blocking wait without..." alt="" coords="1312,60,1489,104"/>
+<area shape="rect" id="node12" href="$ServoEasing_8hpp.html#a12b38a954d3061ea45838d147a7cfc08" title=" " alt="" coords="1579,224,1696,252"/>
+<area shape="rect" id="node11" href="$classServoEasing.html#a77158c4e8b8aae65fc3c36d137804857" title="Blocking move without interrupt." alt="" coords="1095,5,1240,33"/>
+<area shape="rect" id="node13" href="$ServoEasing_8hpp.html#a847cdf65eb6371a3aa2d4dfaa027f67f" title=" " alt="" coords="1308,276,1493,320"/>
+<area shape="rect" id="node14" href="$ServoEasing_8hpp.html#a1ca4b9e40346b216e2333971aa83b5a3" title="Update all servos from list and check if all servos have stopped." alt="" coords="1314,224,1488,252"/>
+<area shape="rect" id="node25" href="$ServoEasing_8hpp.html#a6081a17da896d37eb783459e7e8e63b0" title="Blocking wait until all servos are stopped." alt="" coords="1076,117,1260,161"/>
+<area shape="rect" id="node15" href="$ServoEasing_8hpp.html#ad98a05e05b1349df07a2a84a6ed06ae9" title="Timer1 is used for the Arduino Servo library." alt="" coords="1077,240,1258,268"/>
+<area shape="rect" id="node16" href="$classServoEasing.html#af2e0be097a64f26cf7f00dae69b741d8" title="Internal function, common part of all startEaseToD() functions and noMovement()" alt="" coords="823,232,1004,276"/>
+<area shape="rect" id="node18" href="$classServoEasing.html#a99c46eac2b8dc93235eb819c38c77992" title=" " alt="" coords="799,300,1028,328"/>
+<area shape="rect" id="node19" href="$ServoEasing_8hpp.html#a823207800d39c07d227819162cb4fd21" title=" " alt="" coords="812,352,1015,380"/>
+<area shape="rect" id="node20" href="$ServoEasing_8hpp.html#a9e04422fc4594d4b4dd2cd27aaa64b3e" title="Take the longest duration in order to move all servos synchronously." alt="" coords="814,164,1013,208"/>
+<area shape="rect" id="node17" href="$classServoEasing.html#ae373bfcaec45e822ddd0503a2eb7f269" title="stay at the position for aMillisToWait Used as delay for callback Does not change ServoEasingNextPosi..." alt="" coords="547,245,725,273"/>
+<area shape="rect" id="node21" href="$ServoEasing_8hpp.html#afc99e509838b5b5cbd21942cea366e2c" title=" " alt="" coords="521,177,751,221"/>
+<area shape="rect" id="node22" href="$ServoEasing_8hpp.html#a138cfe5aec8d6a132994aedd0b7b20a1" title="Synchronize and blocking wait until all servos are stopped." alt="" coords="543,109,729,153"/>
+<area shape="rect" id="node23" href="$ServoEasing_8hpp.html#a1b5872f39331d279ca84e9c4d1eaa980" title="Synchronize and blocking wait until all servos are stopped Take the longer duration in order to move ..." alt="" coords="243,109,473,153"/>
+<area shape="rect" id="node24" href="$ServoEasing_8hpp.html#a3225cc894f78b7f8b2552561d150052c" title=" " alt="" coords="5,109,195,153"/>
+<area shape="rect" id="node27" href="$classServoEasing.html#a88d67f6e65bdaaa1f7babc49b4048705" title="The microseconds values at aServoLowDegree and aServoHighDegree are used to compute the microseconds ..." alt="" coords="1568,456,1707,484"/>
+<area shape="rect" id="node28" href="$classServoEasing.html#aa9d73d1e906ca3e61289e25f635f6921" title=" " alt="" coords="1541,508,1734,536"/>
+<area shape="rect" id="node29" href="$ServoEasing_8hpp.html#a9c6b28e01c0d30c1f14e31924f38d510" title=" " alt="" coords="1585,560,1690,588"/>
+</map>

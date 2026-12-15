@@ -1,0 +1,5 @@
+<map id="ServoEasing::DegreeToMicrosecondsWithTrimAndReverse" name="ServoEasing::DegreeToMicrosecondsWithTrimAndReverse">
+<area shape="rect" id="node1" title="Mainly for testing, since trim and reverse are applied at each write." alt="" coords="5,40,246,84"/>
+<area shape="rect" id="node2" href="$classServoEasing.html#a7fbf3627ff926980fa2b7ecf49f53f69" title=" " alt="" coords="310,5,511,49"/>
+<area shape="rect" id="node3" href="$classServoEasing.html#ad5ca65a0b86b9a4d0cb865cb181f588b" title="We have around 10 us per degree Used to convert (external) provided degree values to internal microse..." alt="" coords="294,73,527,117"/>
+</map>

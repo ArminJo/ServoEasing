@@ -1,7 +1,6 @@
 var ServoEasing_8hpp =
 [
-    [ "OVERSHOOT_AMOUNT_MILLIS", "ServoEasing_8hpp.html#af0987c7173f4c60865705400ca456b16", null ],
-    [ "OVERSHOOT_AMOUNT_UNITS", "ServoEasing_8hpp.html#a66b65338a849e978351dcdeb35cff4b5", null ],
+    [ "OVERSHOOT_AMOUNT_MICROS", "ServoEasing_8hpp.html#ad80a08e385d24b389ef0bfb905e90df7", null ],
     [ "PART_OF_BOUNCE_MOVEMENT", "ServoEasing_8hpp.html#a6c5cb6740078ce53cb3d4e3c9c117b31", null ],
     [ "PART_OF_BOUNCE_MOVEMENT_HALF", "ServoEasing_8hpp.html#a30940c398cc32ec0459309c7fbffd9b2", null ],
     [ "PART_OF_LINEAR_MOVEMENT", "ServoEasing_8hpp.html#a19e388df48ae5153ea2f3ab20ca771c6", null ],
@@ -15,7 +14,7 @@ var ServoEasing_8hpp =
     [ "printArrayPositions", "ServoEasing_8hpp.html#a4e85327440726cb41e88bdb940bef6de", null ],
     [ "resumeWithInterruptsAllServos", "ServoEasing_8hpp.html#a823207800d39c07d227819162cb4fd21", null ],
     [ "resumeWithoutInterruptsAllServos", "ServoEasing_8hpp.html#acec9b4fe2f0e94badd242fec0db1b9b1", null ],
-    [ "setEaseToDForAllServos", "ServoEasing_8hpp.html#a2d8b155cc6260a2a9adce2865df0e46a", null ],
+    [ "setEaseToDForAllServos", "ServoEasing_8hpp.html#a9010d248c84077054436aa2ca8aedf73", null ],
     [ "setEaseToForAllServos", "ServoEasing_8hpp.html#a6e84acc192dfce2c901a25acf2744eb7", null ],
     [ "setEaseToForAllServos", "ServoEasing_8hpp.html#aac7f62f888ddd6fe47d276992fff0a4e", null ],
     [ "setEaseToForAllServosSynchronizeAndStartInterrupt", "ServoEasing_8hpp.html#afc99e509838b5b5cbd21942cea366e2c", null ],

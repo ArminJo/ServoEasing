@@ -1,9 +1,15 @@
 var searchData=
 [
-  ['call_5fstyle_5fbouncing_5fout_5fin_359',['CALL_STYLE_BOUNCING_OUT_IN',['../ServoEasing_8h.html#a3721ddcccf7176b0ad739648352d887f',1,'ServoEasing.h']]],
-  ['call_5fstyle_5fdirect_360',['CALL_STYLE_DIRECT',['../ServoEasing_8h.html#a543d477f0c8d670d9db8bdf456d4daa6',1,'ServoEasing.h']]],
-  ['call_5fstyle_5fin_361',['CALL_STYLE_IN',['../ServoEasing_8h.html#ace68528a7e909066efbe257a87508341',1,'ServoEasing.h']]],
-  ['call_5fstyle_5fin_5fout_362',['CALL_STYLE_IN_OUT',['../ServoEasing_8h.html#a3a650624b5c120df26a82b5926ea1ec2',1,'ServoEasing.h']]],
-  ['call_5fstyle_5fmask_363',['CALL_STYLE_MASK',['../ServoEasing_8h.html#a51809cbf0086924427b59ad5c688f7e9',1,'ServoEasing.h']]],
-  ['call_5fstyle_5fout_364',['CALL_STYLE_OUT',['../ServoEasing_8h.html#a217f870c97811407bbb2640e50cbe50e',1,'ServoEasing.h']]]
+  ['default_5fmicroseconds_5ffor_5f0_5fdegree_370',['DEFAULT_MICROSECONDS_FOR_0_DEGREE',['../ServoEasing_8h.html#adf747b001a87717aeb9bb663c4736856',1,'ServoEasing.h']]],
+  ['default_5fmicroseconds_5ffor_5f135_5fdegree_371',['DEFAULT_MICROSECONDS_FOR_135_DEGREE',['../ServoEasing_8h.html#a1b735980d0bc91ed554ae1a7b1e6d5d2',1,'ServoEasing.h']]],
+  ['default_5fmicroseconds_5ffor_5f180_5fdegree_372',['DEFAULT_MICROSECONDS_FOR_180_DEGREE',['../ServoEasing_8h.html#a988c2d6373e4dc28e302ff14f0235ca0',1,'ServoEasing.h']]],
+  ['default_5fmicroseconds_5ffor_5f45_5fdegree_373',['DEFAULT_MICROSECONDS_FOR_45_DEGREE',['../ServoEasing_8h.html#a8156ec2ae5f90b617209f0cdcf0f7c98',1,'ServoEasing.h']]],
+  ['default_5fmicroseconds_5ffor_5f90_5fdegree_374',['DEFAULT_MICROSECONDS_FOR_90_DEGREE',['../ServoEasing_8h.html#afb75ae5be305f085da15bba7fa505881',1,'ServoEasing.h']]],
+  ['default_5fpca9685_5funits_5ffor_5f0_5fdegree_375',['DEFAULT_PCA9685_UNITS_FOR_0_DEGREE',['../ServoEasing_8h.html#ab98d32957416152580d75465617c1ead',1,'ServoEasing.h']]],
+  ['default_5fpca9685_5funits_5ffor_5f135_5fdegree_376',['DEFAULT_PCA9685_UNITS_FOR_135_DEGREE',['../ServoEasing_8h.html#a5222a984f7ea62871a94d07827f864c2',1,'ServoEasing.h']]],
+  ['default_5fpca9685_5funits_5ffor_5f180_5fdegree_377',['DEFAULT_PCA9685_UNITS_FOR_180_DEGREE',['../ServoEasing_8h.html#a7d2878b02ccf9e08bbc4045ebb6b942c',1,'ServoEasing.h']]],
+  ['default_5fpca9685_5funits_5ffor_5f45_5fdegree_378',['DEFAULT_PCA9685_UNITS_FOR_45_DEGREE',['../ServoEasing_8h.html#a3ebe492477ac3cb50820647b4e16811f',1,'ServoEasing.h']]],
+  ['default_5fpca9685_5funits_5ffor_5f90_5fdegree_379',['DEFAULT_PCA9685_UNITS_FOR_90_DEGREE',['../ServoEasing_8h.html#a4e2d424f6fd96cac1ebf9f8c73292a74',1,'ServoEasing.h']]],
+  ['default_5fpulse_5fwidth_380',['DEFAULT_PULSE_WIDTH',['../ServoEasing_8h.html#a7eada57cb49e7b1766a813e4635d79bd',1,'ServoEasing.h']]],
+  ['do_5fnot_5fstart_5fupdate_5fby_5finterrupt_381',['DO_NOT_START_UPDATE_BY_INTERRUPT',['../ServoEasing_8h.html#a9838dcf31a4985100edeb95ea01c0a91',1,'ServoEasing.h']]]
 ];
