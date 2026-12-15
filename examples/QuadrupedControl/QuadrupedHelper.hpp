@@ -19,7 +19,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #ifndef _QUADRUPED_HELPER_HPP
@@ -70,7 +70,6 @@ void playShutdownMelody() {
 
 #if defined(QUADRUPED_ENABLE_RTTTL)
 void doRandomMelody() {
-    randomSeed(sVCCVoltageMillivolt);
     sCurrentlyRunningAction = ACTION_TYPE_MELODY; // to make melody stoppable with stop command of IR
     startPlayRandomRtttlFromArrayPGMAndPrintName(&Serial, BUZZER_PIN, RTTTLMelodiesSmall, ARRAY_SIZE_MELODIES_SMALL, nullptr);
 #  if defined(QUADRUPED_HAS_NEOPIXEL)

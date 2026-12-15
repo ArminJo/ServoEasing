@@ -1,5 +1,5 @@
 /*
- * EndPositionsTest.cpp
+ * EndPositionsTest.ino
  *
  *  Allows to determine the end position of the servo under test.
  *  The values can be used in the call of attach(int aPin, int aInitialDegree, int aMicrosecondsForServo0Degree, int aMicrosecondsForServo180Degree)
@@ -11,7 +11,7 @@
  *  My Modelcraft RS-2 servo has 535 and 2400 micro seconds for 0 and 180 degree at 4.8 volt
  *  My M-1504 servo has 545 and 2325 micro seconds for 0 and 180 degree at 4.6 volt
  *
- *  Copyright (C) 2019-2022  Armin Joachimsmeyer
+ *  Copyright (C) 2019-2026  Armin Joachimsmeyer
  *
  *  This file is part of ServoEasing https://github.com/ArminJo/ServoEasing.
  *
@@ -26,7 +26,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>

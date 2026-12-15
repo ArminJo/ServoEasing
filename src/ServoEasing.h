@@ -16,7 +16,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #ifndef _SERVO_EASING_H
@@ -36,11 +36,13 @@
  * Macro to convert 3 version parts into an integer
  * To be used in preprocessor comparisons, such as #if VERSION_SERVO_EASING_HEX >= VERSION_HEX_VALUE(3, 0, 0)
  */
-#define VERSION_HEX_VALUE(major, minor, patch) ((major << 16) | (minor << 8) | (patch))
+#if !defined(VERSION_HEX_VALUE)
+#define VERSION_HEX_VALUE(major, minor, patch) (((major) << 16) | ((minor) << 8) | (patch))
+#endif
 #define VERSION_SERVO_EASING_HEX  VERSION_HEX_VALUE(VERSION_SERVO_EASING_MAJOR, VERSION_SERVO_EASING_MINOR, VERSION_SERVO_EASING_PATCH)
 
 #if !defined(MILLIS_IN_ONE_SECOND)
-#define MILLIS_IN_ONE_SECOND 1000L
+#define MILLIS_IN_ONE_SECOND 1000U
 #endif
 
 // The eclipse formatter has problems with // comments in undefined code blocks
@@ -127,7 +129,7 @@ extern void handleServoTimerInterrupt();
 #include "LightweightServo.h"
 #      if !defined(MAX_EASING_SERVOS)
 #        if defined(__AVR_ATmega2560__)
-#define MAX_EASING_SERVOS 3 // default value for Mega.
+#define MAX_EASING_SERVOS 2 // default value for Mega. Only pin 45 and 46 are supported by ServoEasing.
 #        else
 #define MAX_EASING_SERVOS 2 // default value for Uno etc.
 #        endif
@@ -145,7 +147,7 @@ extern void handleServoTimerInterrupt();
 #if defined(USE_PCA9685_SERVO_EXPANDER)
 #  if !defined(MAX_EASING_SERVOS)
 #define MAX_EASING_SERVOS 16 // One PCA9685 has 16 outputs. You must MODIFY this, if you have more than one PCA9685 attached!
-#  endif // defined(USE_PCA9685_SERVO_EXPANDER)
+#  endif // !defined(MAX_EASING_SERVOS)
    #include <Wire.h>
 // PCA9685 works with up to 1 MHz I2C frequency according to the datasheet
 #  if !defined(I2C_CLOCK_FREQUENCY)
@@ -166,10 +168,10 @@ extern void handleServoTimerInterrupt();
  * If this value is smaller than the amount of servos declared,
  * attach() will return error and other library functions will not work as expected.
  * Of course all *AllServos*() functions and isOneServoMoving() can't work correctly!
- * Saves 4 byte RAM per servo.
+ * Saves 6 byte RAM per servo.
  ****************************************************************************************/
 #if !defined(MAX_EASING_SERVOS)
-#  if defined(MAX_SERVOS) // defined in Sevos.h
+#  if defined(MAX_SERVOS) // defined in Servo.h
 #define MAX_EASING_SERVOS MAX_SERVOS // =12 use default value from Servo.h for Uno etc.
 #  else
 #define MAX_EASING_SERVOS 12 // just take default value from Servo.h for Uno etc.
@@ -180,13 +182,13 @@ extern void handleServoTimerInterrupt();
 #define DEFAULT_PULSE_WIDTH 1500     // default pulse width when servo is attached (from Servo.h)
 #endif
 #if !defined(SERVO_REFRESH_INTERVAL_MICROS) && defined(REFRESH_INTERVAL)
-#define SERVO_REFRESH_INTERVAL_MICROS REFRESH_INTERVAL   // // minimum time to refresh servos in microseconds (from Servo.h)
+#define SERVO_REFRESH_INTERVAL_MICROS REFRESH_INTERVAL   // minimum time to refresh servos in microseconds (from Servo.h)
 #endif
 #if !defined(SERVO_REFRESH_INTERVAL_MICROS) && defined(REFRESH_USEC)
-#define SERVO_REFRESH_INTERVAL_MICROS REFRESH_USEC   // // minimum time to refresh servos in microseconds (from ESP32Servo.h)
+#define SERVO_REFRESH_INTERVAL_MICROS REFRESH_USEC   // minimum time to refresh servos in microseconds (from ESP32Servo.h)
 #endif
 #if !defined(SERVO_REFRESH_INTERVAL_MICROS)
-#define SERVO_REFRESH_INTERVAL_MICROS 20000   // // minimum time to refresh servos in microseconds (from Servo.h)
+#define SERVO_REFRESH_INTERVAL_MICROS 20000   // minimum time to refresh servos in microseconds (from Servo.h)
 #endif
 #if !defined(INVALID_SERVO)
 #define INVALID_SERVO    255     // flag indicating an invalid servo index (from Servo.h)
@@ -237,15 +239,15 @@ extern void handleServoTimerInterrupt();
 #define MINIMUM_PULSE_WIDTH   400 // The shortest pulse which can be sent to a servo by this library. Checked by underlying Arduino writeMicroseconds().
 #endif
 #if !defined(MAXIMUM_PULSE_WIDTH)
-#define MAXIMUM_PULSE_WIDTH  3500 // the longest pulse which can be sent sent to a servo by this library. Checked by underlying Arduino writeMicroseconds().
+#define MAXIMUM_PULSE_WIDTH  3500 // the longest pulse which can be sent to a servo by this library. Checked by underlying Arduino writeMicroseconds().
 #endif
 
 // Approximately 10 microseconds per degree
 #define DEFAULT_MICROSECONDS_FOR_0_DEGREE     544
-#define DEFAULT_MICROSECONDS_FOR_45_DEGREE   (544 + ((2400 - 544) / 4)) // 1008
-#define DEFAULT_MICROSECONDS_FOR_90_DEGREE   (544 + ((2400 - 544) / 2)) // 1472
-#define DEFAULT_MICROSECONDS_FOR_135_DEGREE (2400 - ((2400 - 544) / 4)) // 1936
 #define DEFAULT_MICROSECONDS_FOR_180_DEGREE  2400
+#define DEFAULT_MICROSECONDS_FOR_45_DEGREE   (DEFAULT_MICROSECONDS_FOR_0_DEGREE + ((DEFAULT_MICROSECONDS_FOR_180_DEGREE - DEFAULT_MICROSECONDS_FOR_0_DEGREE) / 4)) // 1008
+#define DEFAULT_MICROSECONDS_FOR_90_DEGREE   (DEFAULT_MICROSECONDS_FOR_0_DEGREE + ((DEFAULT_MICROSECONDS_FOR_180_DEGREE - DEFAULT_MICROSECONDS_FOR_0_DEGREE) / 2)) // 1472
+#define DEFAULT_MICROSECONDS_FOR_135_DEGREE  (DEFAULT_MICROSECONDS_FOR_180_DEGREE - ((DEFAULT_MICROSECONDS_FOR_180_DEGREE - DEFAULT_MICROSECONDS_FOR_0_DEGREE) / 4)) // 1936
 
 // Approximately 2 units per degree
 #define DEFAULT_PCA9685_UNITS_FOR_0_DEGREE    111 // 111.411 = 544 us
@@ -440,14 +442,16 @@ extern const char *const easeTypeStrings[] PROGMEM;
 #endif
 
 #define PCA9685_UNITS_INVALID   0xFFFF // forces next setPWM() in _writeMicroseconds()
+#define PCA9685_FULL_OFF_VALUE  0x1000 // 4096 - sets the full OFF bit (bit 4 of LEDn_OFF_H register) used by detach()
 
-#define PCA9685_PRESCALER_FOR_20_MS ((PCA9685_ACTUAL_CLOCK_FREQUENCY /(4096L * 50)) - 1) //for 25 MHz it is: 121 / 0x79 for 20 ms or 50 Hz
+// Prescaler for 20 ms / 50 Hz, rounded to nearest value as specified in the datasheet
+#define PCA9685_PRESCALER_FOR_CLOCK(aClockFrequencyHertz) ((((aClockFrequencyHertz) + ((4096L * 50) / 2)) / (4096L * 50)) - 1)
+#define PCA9685_PRESCALER_FOR_20_MS PCA9685_PRESCALER_FOR_CLOCK(PCA9685_ACTUAL_CLOCK_FREQUENCY) // for 25 MHz it is: 121 / 0x79 for 20 ms or 50 Hz
 
 // to be used as values for parameter bool aStartUpdateByInterrupt
 #define START_UPDATE_BY_INTERRUPT           true
 #define DO_NOT_START_UPDATE_BY_INTERRUPT    false
 
-#define mCurrentMicrosecondsOrUnits         mLastTargetMicroseconds // to be backwards compatible
 #define mCurrentMicroseconds                mLastTargetMicroseconds // to be backwards compatible
 /*
  * Size is 46 bytes RAM per servo
@@ -474,6 +478,7 @@ public:
     void PCA9685Init();
     void PCA9685Init(uint32_t aActualPCA9685ClockFrequencyHertz);
     void PCA9685InitWithExternalClock(uint32_t aExternalClockFrequencyHertz);
+    void _PCA9685InitWithPrescaler(uint8_t aPrescaler, bool aUseExternalClock = false); // internal function
     void I2CWriteByte(uint8_t aAddress, uint8_t aData);
     void setPWM(uint16_t aPWMOffValueAsUnits);
     void setPWM(uint16_t aPWMOnStartValueAsUnits, uint16_t aPWMPulseDurationAsUnits);
@@ -510,6 +515,7 @@ public:
     void setMaxConstraint(int aMaxDegreeOrMicrosecond);
     void setMinConstraint(int aMinDegreeOrMicrosecond);
     void setMinMaxConstraint(int aMinDegreeOrMicrosecond, int aMaxDegreeOrMicrosecond);
+    bool _isDegreeOfReversedServo(int aDegreeOrMicrosecond);
 #endif
 
 #if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
@@ -562,6 +568,10 @@ public:
     bool setEaseToD(float aTargetDegreeOrMicrosecond, uint32_t aMillisForMove); // shortcut for startEaseToD(..,..,DO_NOT_START_UPDATE_BY_INTERRUPT)
     bool startEaseToD(float aTargetDegreeOrMicrosecond, uint32_t aMillisForMove, bool aStartUpdateByInterrupt =
     START_UPDATE_BY_INTERRUPT);
+    bool _startEaseToDMicroseconds(int aEndMicroseconds, uint32_t aMillisForMove, bool aStartUpdateByInterrupt); // internal function
+    uint32_t _computeMillisForCompleteMove(int aTargetDegreeOrMicrosecond, uint_fast16_t aDegreesPerSecond); // internal function
+    void _updateUntilStopped(); // internal function, blocking
+    bool _insertIntoServoArray(); // internal function, used by attach() and reattach()
 
     bool noMovement(uint_fast16_t aMillisToWait);                                       // stay at the position for aMillisToWait
 
@@ -639,17 +649,17 @@ public:
     static bool areInterruptsActive(); // The recommended test if at least one servo is moving yet.
 
     /**
-     * Internally only microseconds (or units (= 4.88 us) if using PCA9685 expander) and not degree are used to speed up things.
+     * Internally only microseconds (also if using PCA9685 expander) and not degree are used to speed up things.
      * Other expander or libraries can therefore easily be added.
      */
     union { // For backwards compatibility. mLastTargetMicrosecondsOrUnits is used in some examples
         volatile int mLastTargetMicroseconds; ///< Only set by _writeMicroseconds() without trim and reverse applied. Required as start for next move and to avoid unnecessary writes.
-        volatile int mLastTargetMicrosecondsOrUnits __attribute__((deprecated("Use mLastTargetMicroseconds. Contains microseconds, not PCA9685 units!")));; ///< Deprecated alias of mLastTargetMicroseconds for backward compatibility. Contains microseconds, not units!
+        volatile int mLastTargetMicrosecondsOrUnits __attribute__((deprecated("Use mLastTargetMicroseconds. Contains microseconds, not PCA9685 units!"))); ///< Deprecated alias of mLastTargetMicroseconds for backward compatibility. Contains microseconds, not units!
     };
     int mStartMicroseconds;  ///< Only used with millisAtStartMove to compute currentMicroseconds in update()
     union { // For backwards compatibility. mLastTargetMicrosecondsOrUnits is used in some examples
         int mEndMicroseconds;    ///< Only used once as last value if movement was finished to provide exact end position.
-        int mEndMicrosecondsOrUnits __attribute__((deprecated("Use mEndMicroseconds. Contains microseconds, not PCA9685 units!")));;    ///< Deprecated alias of mEndMicroseconds for backward compatibility. Contains microseconds, not units!
+        int mEndMicrosecondsOrUnits __attribute__((deprecated("Use mEndMicroseconds. Contains microseconds, not PCA9685 units!")));    ///< Deprecated alias of mEndMicroseconds for backward compatibility. Contains microseconds, not units!
     };
     int mDeltaMicroseconds;  ///< end - start
 
@@ -661,7 +671,7 @@ public:
 #if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
     uint8_t mEasingType; // EASE_LINEAR, EASE_QUADRATIC_IN_OUT, EASE_CUBIC_IN_OUT, EASE_QUARTIC_IN_OUT
 #  if defined(ENABLE_EASE_USER)
-    void *UserDataPointer;
+    void *mUserDataPointer;
     float (*mUserEaseInFunction)(float aPercentageOfCompletion, void *aUserDataPointer);
 #  endif
 #endif
@@ -672,22 +682,22 @@ public:
 #  if defined(USE_SERVO_LIB)
     // Here we can have both types of servo connections
     bool mServoIsConnectedToExpander; // to distinguish between different using microseconds or PWM units and appropriate write functions
-    static bool sI2CIsInitializedAndExpanderIsReset; // to do it only once for all instances
 #  endif
+    static bool sI2CIsInitializedAndExpanderIsReset; // to do it only once for all instances
     uint8_t mPCA9685I2CAddress;
     uint16_t mLastPCA9685Units; ///< Last value sent by setPWM(). 0xFFFF forces the next write.
 #  if !defined(USE_SOFT_I2C_MASTER)
     TwoWire *mI2CClass;
 #  endif
 #endif
-    uint8_t mServoPin; ///< pin number / port number of PCA9685 [0-15] or NO_SERVO_ATTACHED_PIN_NUMBER - at least required for Lightweight Servo Library
+    uint8_t mServoPin; ///< pin number / port number of PCA9685 [0-15] - at least required for Lightweight Servo Library and reattach()
 
     uint8_t mServoIndex; ///< Index in sServoArray or INVALID_SERVO if error while attach() or if detached
 
     uint32_t mMillisAtStartMove;
     uint32_t mMillisForCompleteMove;
 #if !defined(DISABLE_PAUSE_RESUME)
-    bool mServoIsPaused;
+    volatile bool mServoIsPaused; ///< volatile, because it is also used to block update() in ISR while move parameters are changed
     uint32_t mMillisAtStopMove;
 #endif
 
@@ -704,13 +714,13 @@ public:
     int mTrimMicroseconds; ///< This value is always added by the function _writeMicroseconds() to the requested degree/units/microseconds value. Reset at attach().
 
     /**
-     * Values contain always microseconds except for servos connected to a PCA9685 expander, where they contain PWM units.
-     * Values are set exclusively by attach(), and here it is determined if they contain microseconds or PWM units.
+     * Values contain always microseconds, also for servos connected to a PCA9685 expander (since version 4.0.0).
+     * Values are set exclusively by attach().
      */
     int mServo0DegreeMicroseconds;   // default is DEFAULT_MICROSECONDS_FOR_0_DEGREE (544)
     int mServo180DegreeMicroseconds; // default is DEFAULT_MICROSECONDS_FOR_180_DEGREE (2400)
 
-    void (*TargetPositionReachedHandler)(ServoEasing*);  ///< Is called any time when target servo position is reached
+    void (*mTargetPositionReachedHandler)(ServoEasing*);  ///< Is called any time when target servo position is reached
 
     /**
      * It is required for ESP32, where the timer interrupt routine does not block the loop. Maybe it runs on another CPU?
@@ -728,13 +738,6 @@ public:
     static uint_fast8_t sServoArrayMaxIndex; ///< maximum index of an attached servo in sServoArray[]
     static ServoEasing *ServoEasingArray[MAX_EASING_SERVOS];
     static float ServoEasingNextPositionArray[MAX_EASING_SERVOS];
-    /*
-     * Macros for backward compatibility
-     */
-#define areInterruptsActive() ServoEasing::areInterruptsActive()
-#define sServoArray ServoEasing::ServoEasingArray
-#define sServoNextPositionArray ServoEasing::ServoEasingNextPositionArray
-
 };
 
 /*
@@ -791,8 +794,6 @@ void disableServoEasingInterrupt();
 
 int clipDegreeSpecial(uint_fast8_t aDegreeToClip);
 
-//extern float (*sEaseFunctionArray[])(float aPercentageOfCompletion);
-
 #if defined(USE_PCA9685_SERVO_EXPANDER)
 // Static convenience function
 #if defined(USE_SOFT_I2C_MASTER)
@@ -817,8 +818,25 @@ bool checkI2CConnection(uint8_t aI2CAddress, Stream *aSerial, TwoWire *aI2CClass
 
 /*
  *
- * Version 4.0.0 - 11/2026
- * - PCA9685 now uses microseconds internally, so "OrUnits" was removed from all variable and function names.
+ * Version 4.0.0 - 12/2026
+ * - Fixed: `detach()` now switches the signal of a PCA9685 expander off for every channel.
+ * - Fixed: `reattach()` now writes the last position also for PCA9685 expander and LightweightServo.
+ * - Fixed: Attaching the first servo again does not reset all PCA9685 expanders any more.
+ * - Fixed: No signal at PCA9685 channel 15 for pulses of 2935 microseconds and above.
+ * - Fixed: `MicrosecondsToDegree()` rounding for negative degrees and for servos reversed by `attach()`.
+ * - Fixed: Min and max constraints for servos reversed by `attach()` and for multiple calls of `setTrim()`.
+ * - Fixed: Calling resume functions for servos, which are not paused, does not change the movement any more.
+ * - Fixed: Starting a new move while the servo is still moved by interrupt.
+ * - Fixed: `noMovement()` for `DISABLE_MICROS_AS_DEGREE_PARAMETER` and `EASE_DUMMY_MOVE` after `write()` or `stop()`.
+ * - Fixed: Moves longer than 65 seconds for AVR. Duration parameters are now `uint32_t`.
+ * - Fixed: RP2040 timer was started twice, if resumed after pause. SAMD51 timer mode was written to the wrong register.
+ * - Fixed: Compile error for PCA9685 expander together with LightweightServo on ATmega2560.
+ * - Changed: PCA9685 now uses microseconds internally, so "OrUnits" was removed from all variable and function names. Only `mLastTargetMicrosecondsOrUnits`, `mEndMicrosecondsOrUnits`, `MicrosecondsOrUnitsToDegree()` and `DegreeOrMicrosecondToMicrosecondsOrUnits()` are still available as deprecated.
+ * - Changed: `setTrim()` values above 360 or below -360 are now taken directly as microseconds. Before, the microseconds value for 0 degree (544) was subtracted.
+ * - Changed: LightweightServo at ATmega2560 supports only pin 45 and 46 for ServoEasing, because pin 44 / OC5C is used for the ServoEasing interrupt.
+ * - Renamed: `UserDataPointer` to `mUserDataPointer` and `TargetPositionReachedHandler` to `mTargetPositionReachedHandler`.
+ * - Removed: Macros `areInterruptsActive()`, `sServoArray`, `sServoNextPositionArray` and `mCurrentMicrosecondsOrUnits`. Use `ServoEasing::areInterruptsActive()`, `ServoEasing::ServoEasingArray`, `ServoEasing::ServoEasingNextPositionArray` and `mLastTargetMicroseconds`.
+ * - Improved: Only changed values are sent to the PCA9685 expander and its prescaler value is now rounded.
  *
  * Version 3.6.0 - 02/2026
  * - Renamed macro REFRESH_INTERVAL_MILLIS to SERVO_REFRESH_INTERVAL_MILLIS.
@@ -833,7 +851,7 @@ bool checkI2CConnection(uint8_t aI2CAddress, Stream *aSerial, TwoWire *aI2CClass
  *
  * Version 3.4.0 - 10/2024
  * - LightweightServo support for ATmega2560.
- * - Renamed mCurrentMicrosecondsOrUnits to mLastTargetMicroseconds to make clear, that trim and reverse is NOT applied to this value.
+ * - Renamed mCurrentMicrosecondsOrUnits to mLastTargetMicrosecondsOrUnits to make clear, that trim and reverse is NOT applied to this value.
  * - Changed DISABLE_MIN_AND_MAX_CONSTRAINTS to ENABLE_MIN_AND_MAX_CONSTRAINTS. Constraint checking is now disabled by default.
  * - candorgander fixed a bug in printEasingType() for non AVR platforms.
  *

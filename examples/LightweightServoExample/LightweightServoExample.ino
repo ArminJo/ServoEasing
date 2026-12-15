@@ -1,5 +1,5 @@
 /*
- * LightweightServoExample.cpp
+ * LightweightServoExample.ino
  *
  *  Moves 2 servos attached at pin 9 and 10 using the LightweightServo library for ATmega328*.
  *
@@ -18,7 +18,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  *
  */
 
@@ -26,7 +26,7 @@
 
 //#define DEBUG
 
-//#define DISABLE_SERVO_TIMER_AUTO_INITIALIZE // Activating this saves 40 bytes program space. You must then use the init functions initLightweightServoPin*() manually.
+//#define DISABLE_SERVO_TIMER_AUTO_INITIALIZE // Activating this saves 60 bytes program space. You must then use the init functions initLightweightServoPin*() manually.
 #include "LightweightServo.hpp"
 
 void setup() {
@@ -38,7 +38,7 @@ void setup() {
 #endif
     // Just to know which program is running on my Arduino
     Serial.println(F("START " __FILE__ " from " __DATE__));
-#if defined (__AVR_ATmega328P__) || defined (__AVR_ATmega328__) || defined (__AVR_ATmega328PB__)
+#if defined (__AVR_ATmega328P__) || defined (__AVR_ATmega328__) || defined (__AVR_ATmega328PB__) || defined(__AVR_ATmega2560__)
     Serial.println(F("Using library version " VERSION_LIGHTWEIGHT_SERVO));
 #endif
     // no initialization required for LightweightServo :-)
@@ -101,7 +101,7 @@ void loop() {
 
 #elif defined(__AVR_ATmega2560__)
     /*
-     * Let the servo at pin 9 + 10 swipe from 180 to 0 and back to 90 degree
+     * Let the servos at pin 44, 45 + 46 swipe from 180 to 0 and back to 90 degree
      */
     Serial.println(F("Move to 180 degree"));
     writeLightweightServoPin(180, 44);
@@ -135,7 +135,7 @@ void loop() {
     Serial.println();
 
     /*
-     * Move both servos to 135 and 45 degree using microseconds as parameter
+     * Move all 3 servos to 135 and 45 degree using microseconds as parameter
      */
     Serial.print(F("Move to 135 degree = "));
     Serial.print(DegreeToMicrosecondsLightweightServo(135));

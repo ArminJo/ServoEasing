@@ -1,12 +1,12 @@
 /*
- * ConsecutiveEasingsWithCallback.cpp
+ * ConsecutiveEasingsWithCallback.ino
  *
  *  This example shows a trajectory consisting of 1 linear and 7 non-linear easings in flavor IN_OUT for 1 servo, followed with flavors of IN, OUT and BOUNCING.
  *  Linear->Quadratic->Cubic->Quartic->Sine-Circular->Back->Elastic->Quadratic_in->Cubic_out->Cubic_bounce->Dummy.
  *  Note, that Back and Elastic are not totally visible at your servo, since they use angels above 180 and below 0 degree in this example.
  *  It uses a callback handler and specification arrays to generate the movement cycle.
  *
- *  Copyright (C) 2022-2023  Armin Joachimsmeyer
+ *  Copyright (C) 2022-2026  Armin Joachimsmeyer
  *
  *  This file is part of ServoEasing https://github.com/ArminJo/ServoEasing.
  *
@@ -21,7 +21,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>
@@ -38,7 +38,7 @@
 
 #define MAX_EASING_SERVOS 1
 
-//#define DEBUG                         // Activating this enables generate lots of lovely debug output for this library.
+//#define DEBUG                         // Activating this enables generate lots of lovely debug output from this library.
 //#define PRINT_FOR_SERIAL_PLOTTER      // Activating this enables generate the Arduino plotter output from ServoEasing.hpp.
 
 #include "ServoEasing.hpp"

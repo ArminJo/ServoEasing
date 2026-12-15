@@ -43,7 +43,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>
@@ -72,7 +72,7 @@
 #define BAR_LENGTH_FOR_MELODY                     1     // Play melody triggered by distance between 5 and 9 cm.
 #define BAR_LENGTH_FOR_WAVE                       4     // Waves triggered by distance between 20 cm and 29 cm.
 #define MAX_DISTANCE_TIMEOUT_CM                 200     // Do not try to measure distances above 200 cm.
-#define MILLIS_BETWEEN_WAVES                  10000     // 10 second between waves triggered by distance.
+#define MILLIS_BETWEEN_WAVES                   5000     // 5 second between waves triggered by distance.
 #include "HCSR04.hpp"
 bool sUSDistanceMeasurmentIsRunning; // To block running of blocking Neopixels during measurement
 void handleUSDistanceSensor();
@@ -160,9 +160,13 @@ void setup() {
 #if defined(QUADRUPED_HAS_US_DISTANCE_SENSOR)
     Serial.println(F("Init US distance sensor"));
     initUSDistancePins(TRIGGER_OUT_PIN, ECHO_IN_PIN);
+#  if defined(QUADRUPED_HAS_NEOPIXEL)
+    Serial.println(F("Play melody if 1 LED is on and do Wave every 5 seconds if 4 LEDS are on"));
+#  endif
 #endif
 
 #if defined(QUADRUPED_ENABLE_RTTTL)
+    randomSeed(sVCCVoltageMillivolt);
     playRtttlBlockingPGM(BUZZER_PIN, Short);
 #elif defined(BUZZER_PIN)
     tone(BUZZER_PIN, 2000, 300);
@@ -295,12 +299,13 @@ void handleUSDistanceSensor() {
 #  endif
 
     sUSDistanceMeasurmentIsRunning = true;
-    uint8_t tDistanceMeasurmentResult = getUSDistanceAsCentimeterWithCentimeterTimeoutPeriodicallyAndPrintIfChanged(
+    uint8_t tDistanceMeasurmentStatusResult = getUSDistanceAsCentimeterWithCentimeterTimeoutPeriodicallyAndPrintIfChanged(
     MAX_DISTANCE_TIMEOUT_CM, MILLIS_BETWEEN_DISTANCE_MEASUREMENTS, &Serial); // sets sLastUSDistanceMeasurementMillis :-)
     sUSDistanceMeasurmentIsRunning = false;
-    if (tDistanceMeasurmentResult != HCSR04_DISTANCE_NO_MEASUREMENT) {
-        // 200 ms (MILLIS_BETWEEN_DISTANCE_MEASUREMENTS) are gone here
+    if (tDistanceMeasurmentStatusResult != HCSR04_DISTANCE_NO_MEASUREMENT) {
         /*
+         * 200 ms (MILLIS_BETWEEN_DISTANCE_MEASUREMENTS) are gone here :-)
+         *
          * tBarLength is also used for melody and wave so compute it anyway
          *
          * The first 3 pixel represent a distance of each 5 cm
@@ -355,9 +360,9 @@ void handleUSDistanceSensor() {
             }
 #  endif
             /*
-             * Do wave if 4. distance Pixel is active and 5. pixel is off, i.e. distance is between 20 and 29 cm
-             * First wave can be done 10 seconds after boot to avoid spurious wave at placing the quadruped
-             * The wave can be repeated every MILLIS_BETWEEN_WAVES (10 seconds)
+             * Do wave if 4 distance Pixels are active and 5. pixel is off, i.e. distance is between 20 and 29 cm
+             * First wave can be done 5 seconds after boot to avoid spurious wave at placing the quadruped
+             * The wave can be repeated every MILLIS_BETWEEN_WAVES (5 seconds)
              */
             if (tBarLength == BAR_LENGTH_FOR_WAVE &&
 #if defined(QUADRUPED_HAS_IR_CONTROL)

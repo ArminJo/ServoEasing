@@ -3,14 +3,14 @@
  *
  *  Enables smooth movement from one servo position to another.
  *  Linear as well as other ease movements (e.g. cubic) for all servos attached to the Arduino Servo library are provided.
- *  Interface is in degree but internally only microseconds (if using Servo library) or units (if using PCA9685 expander) are used,
+ *  Interface is in degree but internally only microseconds are used (also for PCA9685 expander since version 4.0.0),
  *  since the resolution is better and we avoid the map function on every Servo.write().
  *  The blocking functions wait for 20 ms since this is the default refresh time of the used Servo library.
  *
  *  The AVR Servo library supports only one timer, which means not more than 12 servos are supported using this library.
  *
- *  Internally we use microsecond or PCA9685 units (4.88 us).
- *  So 0 degree is 544 us or 111 units and 180 degree is 2400 us or 491 units.
+ *  Internally we use microseconds. They are converted to PCA9685 units (4.88 us) only at the final write to the expander.
+ *  So 0 degree is 544 us (111 units) and 180 degree is 2400 us (491 units).
  *
  *  Copyright (C) 2019-2026  Armin Joachimsmeyer
  *
@@ -27,7 +27,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 /*
@@ -39,7 +39,7 @@
  * - USE_LIGHTWEIGHT_SERVO_LIBRARY      Makes the servo pulse generating immune to other libraries blocking interrupts for a longer time like SoftwareSerial, Adafruit_NeoPixel and DmxSimple.
  * - PROVIDE_ONLY_LINEAR_MOVEMENT       Disables all but LINEAR movement. Saves up to 1540 bytes program memory.
  * - DISABLE_COMPLEX_FUNCTIONS          Disables the SINE, CIRCULAR, BACK, ELASTIC, BOUNCE and PRECISION easings.
- * - MAX_EASING_SERVOS                  Saves 4 byte RAM per servo.
+ * - MAX_EASING_SERVOS                  Saves 6 byte RAM per servo.
  * - DISABLE_MICROS_AS_DEGREE_PARAMETER Disables passing also microsecond values as (target angle) parameter. Saves 128 bytes program memory.
  * - PRINT_FOR_SERIAL_PLOTTER           Generate serial output for Arduino Plotter (Ctrl-Shift-L).
  */
@@ -63,11 +63,11 @@
 #define LOCAL_TRACE
 #define LOCAL_DEBUG // Propagate debug level
 #else
-#define LOCAL_TRACE // This enables trace output only for this file
+//#define LOCAL_TRACE // This enables trace output only for this file
 #  if defined(DEBUG)
 #define LOCAL_DEBUG
 #  else
-#define LOCAL_DEBUG // This enables debug output only for this file
+//#define LOCAL_DEBUG // This enables debug output only for this file
 #  endif
 #endif
 
@@ -90,8 +90,8 @@ Ticker Timer20ms;
 // https://github.com/stm32duino/BoardManagerFiles/raw/master/STM32/package_stm_index.json
 #include <HardwareTimer.h> // 4 timers and 3. timer is used for tone(), 2. for Servo
 /*
- * Use timer 4 as IRMP timer.
- * Timer 4 blocks PB6, PB7, PB8, PB9, so if you require one of them as Servo output, you must choose another timer.
+ * Use timer 1 for ServoEasingInterrupt functions.
+ * Timer 1 blocks PA8, PA9, PA10, PA11, so if you require one of them as Servo output, you must choose another timer.
  */
 HardwareTimer Timer20ms(TIM1);
 
@@ -149,7 +149,7 @@ IntervalTimer Timer20ms;
 #endif
 
 volatile bool ServoEasing::sInterruptsAreActive = false; // true if interrupts are still active, i.e. at least one Servo is moving with interrupts.
-#if defined(USE_PCA9685_SERVO_EXPANDER) && defined(USE_SERVO_LIB)
+#if defined(USE_PCA9685_SERVO_EXPANDER)
 bool ServoEasing::sI2CIsInitializedAndExpanderIsReset = false;
 #endif
 /**
@@ -202,47 +202,22 @@ const char *const easeTypeStrings[] PROGMEM = { easeTypeLinear
 #  if !defined _BV
 #  define _BV(bit) (1 << (bit))
 #  endif
+
 // Constructor with I2C address required
 #if defined(USE_SOFT_I2C_MASTER)
-ServoEasing::ServoEasing(uint8_t aPCA9685I2CAddress) // @suppress("Class members should be properly initialized")
+ServoEasing::ServoEasing(uint8_t aPCA9685I2CAddress) : // @suppress("Class members should be properly initialized")
 #else
-ServoEasing::ServoEasing(uint8_t aPCA9685I2CAddress, TwoWire *aI2CClass) // @suppress("Class members should be properly initialized")
+ServoEasing::ServoEasing(uint8_t aPCA9685I2CAddress, TwoWire *aI2CClass) : // @suppress("Class members should be properly initialized")
 #endif
-        {
+        ServoEasing() // Initializes all common members
+{
     mPCA9685I2CAddress = aPCA9685I2CAddress;
     mLastPCA9685Units = PCA9685_UNITS_INVALID;
 #if !defined(USE_SOFT_I2C_MASTER)
     mI2CClass = aI2CClass;
 #endif
-
-    // On an ESP8266 it was NOT initialized to 0 :-(.
-    mTrimMicroseconds = 0;
-    mSpeed = START_EASE_TO_SPEED;
-    mServoMoves = false;
-    mOperateServoReverse = false;
-
-#if !defined(DISABLE_PAUSE_RESUME)
-    mServoIsPaused = false;
-#endif
 #if defined(USE_SERVO_LIB)
-    mServoIsConnectedToExpander = true;
-#endif
-#if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
-    mEasingType = EASE_LINEAR;
-#  if defined(ENABLE_EASE_USER)
-    mUserEaseInFunction = nullptr;
-#  endif
-#endif
-    TargetPositionReachedHandler = nullptr;
-
-#if defined(ENABLE_MIN_AND_MAX_CONSTRAINTS)
-    // initialize with some reasonable values
-    mMinMicroseconds = DEFAULT_MICROSECONDS_FOR_0_DEGREE / 2;
-    mMaxMicroseconds = DEFAULT_MICROSECONDS_FOR_180_DEGREE + DEFAULT_MICROSECONDS_FOR_0_DEGREE;
-#endif
-
-#if defined(MEASURE_SERVO_EASING_INTERRUPT_TIMING)
-    pinMode(TIMING_OUTPUT_PIN, OUTPUT);
+    mServoIsConnectedToExpander = true; // overwrites the value set by ServoEasing()
 #endif
 }
 
@@ -275,45 +250,47 @@ void ServoEasing::PCA9685Reset() {
 }
 
 /**
+ * Internal function, common part of all PCA9685Init*() functions
  * Set expander to 20 ms period for 4096-part cycle and wait 2 milliseconds
  * This results in a resolution of 4.88 us per step.
+ * @param aPrescaler        The prescaler can only be written in sleep mode
+ * @param aUseExternalClock If true, switch to external clock input. This can only be reset by a software reset or a power cycle.
  */
-void ServoEasing::PCA9685Init() {
-    // Set expander to 20 ms period
+void ServoEasing::_PCA9685InitWithPrescaler(uint8_t aPrescaler, bool aUseExternalClock) {
     I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE_1_SLEEP)); // go to sleep
-    I2CWriteByte(PCA9685_PRESCALE_REGISTER, PCA9685_PRESCALER_FOR_20_MS); // set the prescaler
+    if (aUseExternalClock) {
+        I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE1_EXTCLK) | _BV(PCA9685_MODE_1_SLEEP)); // switch to external clock input
+    }
+    I2CWriteByte(PCA9685_PRESCALE_REGISTER, aPrescaler); // set the prescaler
     I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE_1_AUTOINCREMENT)); // reset sleep and enable auto increment
     delay(2); // > 500 us according to datasheet
+    // Restart the PWM channels, which were active before sleep, i.e. the servos attached before
+    I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE_1_RESTART) | _BV(PCA9685_MODE_1_AUTOINCREMENT));
 }
 
 /**
- * Uses the external clock input. This can only be reset by a software reset or a power cycle.
- * !!!This must be called AFTER the last attach, because PCA9685Init() using 25 MHz is internally called at every attach!!!
+ * Set expander to 20 ms period using PCA9685_ACTUAL_CLOCK_FREQUENCY, which is 25 MHz by default
  */
-void ServoEasing::PCA9685InitWithExternalClock(uint32_t aExternalClockFrequencyHertz) {
-    // Set expander to 20 ms period
-    I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE_1_SLEEP)); // go to sleep
-    I2CWriteByte(PCA9685_MODE1_REGISTER, (_BV(PCA9685_MODE1_EXTCLK) | _BV(PCA9685_MODE_1_SLEEP))); // switch to external clock input
-    I2CWriteByte(PCA9685_PRESCALE_REGISTER, (aExternalClockFrequencyHertz / (4096L * 50)) -1); // set the prescaler
-    I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE_1_AUTOINCREMENT)); // reset sleep and enable auto increment
-    delay(2); // > 500 us according to datasheet
+void ServoEasing::PCA9685Init() {
+    _PCA9685InitWithPrescaler(PCA9685_PRESCALER_FOR_20_MS); // prescaler is computed at compile time
 }
 
 /**
  * Specify the actual internal PCA9685 clock frequency to get a correct 20 ms period.
  * 25 MHz is the default clock frequency of the PCA9685.
  * See https://github.com/adafruit/Adafruit-PWM-Servo-Driver-Library/blob/master/examples/oscillator/oscillator.ino
- *
- * Set expander to 20 ms period for 4096-part cycle and wait 2 milliseconds
- * This results in a resolution of 4.88 us per step.
- * !!!This must be called AFTER the last attach, because PCA9685Init() using 25 MHz is internally called at every attach!!!
+ * !!!This must be called AFTER the last attach, because PCA9685Init() is internally called at every attach!!!
  */
 void ServoEasing::PCA9685Init(uint32_t aActualPCA9685ClockFrequencyHertz) {
-    // Set expander to 20 ms period
-    I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE_1_SLEEP)); // go to sleep
-    I2CWriteByte(PCA9685_PRESCALE_REGISTER, (aActualPCA9685ClockFrequencyHertz / (4096L * 50)) -1); // set the prescaler
-    I2CWriteByte(PCA9685_MODE1_REGISTER, _BV(PCA9685_MODE_1_AUTOINCREMENT)); // reset sleep and enable auto increment
-    delay(2); // > 500 us according to datasheet
+    _PCA9685InitWithPrescaler(PCA9685_PRESCALER_FOR_CLOCK(aActualPCA9685ClockFrequencyHertz));
+}
+
+/**
+ * Uses the external clock input. This can only be reset by a software reset or a power cycle.
+ * !!!This must be called AFTER the last attach, because PCA9685Init() is internally called at every attach!!!
+ */
+void ServoEasing::PCA9685InitWithExternalClock(uint32_t aExternalClockFrequencyHertz) {
+    _PCA9685InitWithPrescaler(PCA9685_PRESCALER_FOR_CLOCK(aExternalClockFrequencyHertz), true);
 }
 
 void ServoEasing::I2CWriteByte(uint8_t aAddress, uint8_t aData) {
@@ -342,7 +319,7 @@ void ServoEasing::I2CWriteByte(uint8_t aAddress, uint8_t aData) {
  * @param aPWMValueAsUnits - The point in the 4096-part cycle, where the output goes OFF (LOW). On is fixed at 0.
  *      Useful values are from 111 (111.411 = 544 us) to 491 (491.52 = 2400 us)
  *      This results in an resolution of approximately 0.5 degree.
- *      4096 means output is signal fully off
+ *      4096 (PCA9685_FULL_OFF_VALUE) sets the full OFF bit, i.e. output signal is fully off
  */
 void ServoEasing::setPWM(uint16_t aPWMOffValueAsUnits) {
 #if defined(USE_SOFT_I2C_MASTER)
@@ -357,7 +334,7 @@ void ServoEasing::setPWM(uint16_t aPWMOffValueAsUnits) {
     mI2CClass->write((PCA9685_FIRST_PWM_REGISTER + 2) + 4 * mServoPin); // 4 * mServoPin is the register offset
     mI2CClass->write(aPWMOffValueAsUnits);
     mI2CClass->write(aPWMOffValueAsUnits >> 8);
-#  if defined(LOCAL_DEBUG) && not defined(ESP32)
+#  if defined(LOCAL_DEBUG) && !defined(ESP32)
     // The ESP32 I2C interferes with the Ticker / Timer library used.
     // Even with 100 kHz clock we have some dropouts / NAK's because of sending address again instead of first data.
     uint8_t tWireReturnCode = mI2CClass->endTransmission();
@@ -373,28 +350,36 @@ void ServoEasing::setPWM(uint16_t aPWMOffValueAsUnits) {
 
 /**
  * Here you can specify an on/start value for the pulse in order not to start all pulses at the same time.
- * Is used by _writeMicroseconds() with onValue as mServoPin * 235
+ * Is used by _writeMicroseconds() with onValue as mServoPin * 233
  * Requires 550 us to send data => 8.8 ms for 16 Servos, 17.6 ms for 32 servos. => more than 2 expander boards
  * cannot be connected to one I2C bus, if all servos must be able to move simultaneously.
  * Resolution of 4.88 us per unit.
+ * To switch the signal fully off, use setPWM(PCA9685_FULL_OFF_VALUE).
  */
 void ServoEasing::setPWM(uint16_t aPWMOnStartValueAsUnits, uint16_t aPWMPulseDurationAsUnits) {
+    /*
+     * The counter runs from 0 to 4095, so the OFF value must wrap around too.
+     * Otherwise, a value of 4096 or above sets the full OFF bit, which disables the output.
+     * If OFF value is smaller than ON value, the pulse ends in the next period.
+     */
+    uint16_t tPWMOffValueAsUnits = (aPWMOnStartValueAsUnits + aPWMPulseDurationAsUnits) & 0x0FFF;
+
 #if defined(USE_SOFT_I2C_MASTER)
     i2c_start(mPCA9685I2CAddress << 1);
     i2c_write((PCA9685_FIRST_PWM_REGISTER) + 4 * mServoPin);
     i2c_write(aPWMOnStartValueAsUnits);
     i2c_write(aPWMOnStartValueAsUnits >> 8);
-    i2c_write(aPWMOnStartValueAsUnits + aPWMPulseDurationAsUnits);
-    i2c_write((aPWMOnStartValueAsUnits + aPWMPulseDurationAsUnits) >> 8);
+    i2c_write(tPWMOffValueAsUnits);
+    i2c_write(tPWMOffValueAsUnits >> 8);
     i2c_stop();
 #else
     mI2CClass->beginTransmission(mPCA9685I2CAddress);
     mI2CClass->write((PCA9685_FIRST_PWM_REGISTER) + 4 * mServoPin);
     mI2CClass->write(aPWMOnStartValueAsUnits);
     mI2CClass->write(aPWMOnStartValueAsUnits >> 8);
-    mI2CClass->write(aPWMOnStartValueAsUnits + aPWMPulseDurationAsUnits);
-    mI2CClass->write((aPWMOnStartValueAsUnits + aPWMPulseDurationAsUnits) >> 8);
-#  if defined(LOCAL_DEBUG) && not defined(ESP32)
+    mI2CClass->write(tPWMOffValueAsUnits);
+    mI2CClass->write(tPWMOffValueAsUnits >> 8);
+#  if defined(LOCAL_DEBUG) && !defined(ESP32)
     // The ESP32 I2C interferes with the Ticker / Timer library used.
     // Even with 100 kHz clock we have some dropouts / NAK's because of sending address again instead of first data.
     uint8_t tWireReturnCode = mI2CClass->endTransmission();    // blocking call
@@ -420,20 +405,28 @@ int ServoEasing::PCA9685UnitsToMicroseconds(int aPCA9685Units) {
 
 #endif // defined(USE_PCA9685_SERVO_EXPANDER)
 
-// Constructor without I2C address
+/**
+ * Constructor without I2C address
+ * Is also called by the constructor with I2C address to initialize all common members
+ * If available, the constructor of the base class Servo is called implicitly
+ */
 ServoEasing::ServoEasing() // @suppress("Class members should be properly initialized")
-#if (!defined(USE_PCA9685_SERVO_EXPANDER) || defined(USE_SERVO_LIB)) && !defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
-:
-        Servo()
-#endif
 {
-    // On an ESP8266 it was NOT initialized to 0 :-(.
+    // On an ESP8266 the members were NOT initialized to 0 :-(.
+    mServoIndex = INVALID_SERVO; // not attached yet. Avoids that write() or detach() before attach() modify ServoEasingArray[0]
+    mTrimMicroseconds = 0;
+    mOperateServoReverse = false;
     mSpeed = START_EASE_TO_SPEED;
     mServoMoves = false;
+
+    // Overwritten by attach(). Avoids division by 0 in MicrosecondsToDegree() if servo was never attached
+    mServo0DegreeMicroseconds = DEFAULT_MICROSECONDS_FOR_0_DEGREE;
+    mServo180DegreeMicroseconds = DEFAULT_MICROSECONDS_FOR_180_DEGREE;
+    mLastTargetMicroseconds = DEFAULT_PULSE_WIDTH;
+
 #if !defined(DISABLE_PAUSE_RESUME)
     mServoIsPaused = false;
 #endif
-
 #if defined(USE_PCA9685_SERVO_EXPANDER) && defined(USE_SERVO_LIB)
     mServoIsConnectedToExpander = false;
 #endif
@@ -441,9 +434,10 @@ ServoEasing::ServoEasing() // @suppress("Class members should be properly initia
     mEasingType = EASE_LINEAR;
 #  if defined(ENABLE_EASE_USER)
     mUserEaseInFunction = nullptr;
+    mUserDataPointer = nullptr;
 #  endif
 #endif
-    TargetPositionReachedHandler = nullptr;
+    mTargetPositionReachedHandler = nullptr;
 
 #if defined(ENABLE_MIN_AND_MAX_CONSTRAINTS)
     // initialize with some reasonable values
@@ -534,52 +528,72 @@ uint8_t ServoEasing::attachWithTrim(int aPin, int aTrimDegreeOrMicrosecond, int 
     return tReturnValue;
 }
 
-/*
- * Like attach, but keep end position values e.g. of last attach().
- * !!! Can only be used AFTER initial attach() and detach()!!!
- * Can be used to reverse / undo a detach() operation
+/**
+ * Internal function, puts this servo into ServoEasingArray at the first free position and sets mServoIndex
+ * If the servo is already in the array, it keeps its index
+ * @return false if no free position was available, mServoIndex is INVALID_SERVO then
  */
-uint8_t ServoEasing::reattach() {
-    /*
-     * Just put this servo instance into list of servos at first free position
-     */
+bool ServoEasing::_insertIntoServoArray() {
+    if (mServoIndex != INVALID_SERVO && ServoEasingArray[mServoIndex] == this) {
+        return true; // already attached, keep index
+    }
+
     mServoIndex = INVALID_SERVO; // flag indicating an invalid servo index
     for (uint_fast8_t tServoIndex = 0; tServoIndex < MAX_EASING_SERVOS; ++tServoIndex) {
-        if (ServoEasingArray[tServoIndex] == nullptr || ServoEasingArray[tServoIndex] == this) {
+        if (ServoEasingArray[tServoIndex] == nullptr) {
             ServoEasingArray[tServoIndex] = this;
             mServoIndex = tServoIndex;
             if (sServoArrayMaxIndex < tServoIndex) {
                 sServoArrayMaxIndex = tServoIndex;
             }
-            break;
+            return true;
         }
     }
+    return false;
+}
 
-#if defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
-    checkAndInitLightweightServoPin(mServoPin);
-    return mServoPin;
-#else // We have no Servo::attach for USE_LIGHTWEIGHT_SERVO_LIBRARY
-    // No actions for PCA9685 required
-#  if !defined(USE_PCA9685_SERVO_EXPANDER) || defined(USE_SERVO_LIB)
-    /*
-     * Call attach() of the underlying Servo library and position to the position at the time of detach()
-     */
-#    if defined(ARDUINO_ARCH_APOLLO3)
-    Servo::attach(mServoPin, MINIMUM_PULSE_WIDTH, MAXIMUM_PULSE_WIDTH);
-    _writeMicroseconds (mLastTargetMicroseconds); // Start at the position at the time of detach()
-    return mServoPin; // Sparkfun apollo3 Servo library has no return value for attach :-(
-#    else
-    uint8_t tReturnValue = Servo::attach(mServoPin, MINIMUM_PULSE_WIDTH, MAXIMUM_PULSE_WIDTH);
-#  if defined(USE_PCA9685_SERVO_EXPANDER)
-    mLastPCA9685Units = PCA9685_UNITS_INVALID;
+/**
+ * Like attach, but keep end position values, trim and reverse of last attach().
+ * The servo is set to its position at the time of detach().
+ * !!! Can only be used AFTER initial attach() and detach()!!!
+ * Can be used to reverse / undo a detach() operation
+ * @return  INVALID_SERVO (255) if no free position in ServoEasingArray was available
+ *          Servo connected to PCA9685: servoIndex
+ *          USE_LIGHTWEIGHT_SERVO_LIBRARY or Apollo3: pin number
+ *          Else return value of Servo::attach()
+ */
+uint8_t ServoEasing::reattach() {
+    if (!_insertIntoServoArray()) {
+        return INVALID_SERVO;
+    }
+    uint8_t tReturnValue = mServoIndex;
+
+#if defined(USE_PCA9685_SERVO_EXPANDER)
+    mLastPCA9685Units = PCA9685_UNITS_INVALID; // force sending of position below
 #endif
+
+#if !defined(USE_PCA9685_SERVO_EXPANDER) || defined(USE_SERVO_LIB)
+#  if defined(USE_PCA9685_SERVO_EXPANDER)
+    if (!mServoIsConnectedToExpander)
+#  endif
+    {
+        /*
+         * Here servo is NOT connected to expander
+         */
+#  if defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
+        checkAndInitLightweightServoPin(mServoPin);
+        tReturnValue = mServoPin;
+#  elif defined(ARDUINO_ARCH_APOLLO3)
+        Servo::attach(mServoPin, MINIMUM_PULSE_WIDTH, MAXIMUM_PULSE_WIDTH);
+        tReturnValue = mServoPin; // Sparkfun apollo3 Servo library has no return value for attach :-(
+#  else
+        tReturnValue = Servo::attach(mServoPin, MINIMUM_PULSE_WIDTH, MAXIMUM_PULSE_WIDTH);
+#  endif
+    }
+#endif
+
     _writeMicroseconds(mLastTargetMicroseconds); // Start at the position at the time of detach()
     return tReturnValue;
-#    endif // defined(ARDUINO_ARCH_APOLLO3)
-#  else
-    return  mServoIndex;
-#  endif // defined(USE_SERVO_LIB)
-#endif // defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
 }
 
 /**
@@ -596,11 +610,11 @@ uint8_t ServoEasing::attach(int aPin, int aMicrosecondsForServoLowDegree, int aM
         int aServoHighDegree) {
 
 #if defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
-    if (aPin != LIGHTWEIGHT_SERVO_CHANNEL_A_PIN && aPin != LIGHTWEIGHT_SERVO_CHANNEL_B_PIN
-#  if defined(LIGHTWEIGHT_SERVO_CHANNEL_C_PIN)
-            && aPin != LIGHTWEIGHT_SERVO_CHANNEL_C_PIN
+    if (
+#  if defined(USE_PCA9685_SERVO_EXPANDER) && defined(USE_SERVO_LIB)
+            !mServoIsConnectedToExpander &&
 #  endif
-                    ) {
+            aPin != LIGHTWEIGHT_SERVO_CHANNEL_A_PIN && aPin != LIGHTWEIGHT_SERVO_CHANNEL_B_PIN) {
         return false; // fail fast :-)
     }
 #endif
@@ -608,7 +622,7 @@ uint8_t ServoEasing::attach(int aPin, int aMicrosecondsForServoLowDegree, int aM
     /*
      * Reset trim and reverse
      */
-    mTrimMicroseconds = 0;
+    _setTrimMicroseconds(0); // Also reverts the shift of the constraints by the old trim
     mOperateServoReverse = false;
 
     /*
@@ -626,19 +640,9 @@ uint8_t ServoEasing::attach(int aPin, int aMicrosecondsForServoLowDegree, int aM
 
     /*
      * Now put this servo instance into list of servos
-     * If a servo is attached twice, it gets the same servo index
+     * If a servo is attached twice, it keeps its servo index
      */
-    mServoIndex = INVALID_SERVO; // flag indicating an invalid servo index
-    for (uint_fast8_t tServoIndex = 0; tServoIndex < MAX_EASING_SERVOS; ++tServoIndex) {
-        if (ServoEasingArray[tServoIndex] == nullptr || ServoEasingArray[tServoIndex] == this) {
-            ServoEasingArray[tServoIndex] = this;
-            mServoIndex = tServoIndex;
-            if (sServoArrayMaxIndex < tServoIndex) {
-                sServoArrayMaxIndex = tServoIndex;
-            }
-            break;
-        }
-    }
+    _insertIntoServoArray();
 
 #if defined(LOCAL_TRACE)
     Serial.print("Index=");
@@ -676,9 +680,10 @@ uint8_t ServoEasing::attach(int aPin, int aMicrosecondsForServoLowDegree, int aM
         return mServoIndex;
     }
 #  else
-    if (mServoIndex == 0) {
+    if (mServoIndex == 0 && !sI2CIsInitializedAndExpanderIsReset) {
         I2CInit();          // init only once
         PCA9685Reset();     // reset only once
+        sI2CIsInitializedAndExpanderIsReset = true; // do it only once
     }
     PCA9685Init(); // initialize at every attach is simpler but initializing once for every board would be sufficient.
     return mServoIndex;
@@ -722,7 +727,7 @@ void ServoEasing::detach() {
 #if defined(USE_PCA9685_SERVO_EXPANDER)
 #  if defined(USE_SERVO_LIB)
         if (mServoIsConnectedToExpander) {
-            setPWM(0); // set signal fully off
+            setPWM(PCA9685_FULL_OFF_VALUE); // set signal fully off. 0 is not sufficient, since ON register is mServoPin * 233 and not 0
             mLastPCA9685Units = PCA9685_UNITS_INVALID;
         } else {
 #    if defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
@@ -732,7 +737,7 @@ void ServoEasing::detach() {
 #    endif
         }
 #  else
-        setPWM(0); // set signal fully off
+        setPWM(PCA9685_FULL_OFF_VALUE); // set signal fully off. 0 is not sufficient, since ON register is mServoPin * 233 and not 0
         mLastPCA9685Units = PCA9685_UNITS_INVALID;
 #  endif // defined(USE_SERVO_LIB)
 
@@ -767,39 +772,48 @@ void ServoEasing::setSpeed(uint_fast16_t aDegreesPerSecond) {
 }
 
 /**
- * @param aTrimDegreeOrMicrosecond This trim value is always added to the degree/units/microseconds value requested
+ * @param aTrimDegreeOrMicrosecond This trim value is always added to the degree/microseconds value requested
+ *                 Values from -360 to 360 are degree, others are microseconds.
+ *                 Use _setTrimMicroseconds() for smaller microseconds values.
  * @param aDoWrite If true, apply value directly to servo by calling _writeMicroseconds() using mLastTargetMicroseconds
  *                 This shows the effect of the trim as a servo movement
  *                 If false, no internal value e.g. ServoEasingNextPositionArray or mLastTargetMicroseconds is updated!
  */
 void ServoEasing::setTrim(int aTrimDegreeOrMicrosecond, bool aDoWrite) {
-    if (aTrimDegreeOrMicrosecond >= 0) {
-        _setTrimMicroseconds(
-                DegreeOrMicrosecondToMicroseconds(aTrimDegreeOrMicrosecond) - mServo0DegreeMicroseconds, aDoWrite);
-    } else {
-        _setTrimMicroseconds(
-                -(DegreeOrMicrosecondToMicroseconds(-aTrimDegreeOrMicrosecond) - mServo0DegreeMicroseconds),
-                aDoWrite);
+    int tTrimMicroseconds = aTrimDegreeOrMicrosecond;
+#if !defined(DISABLE_MICROS_AS_DEGREE_PARAMETER)
+    if (aTrimDegreeOrMicrosecond >= -THRESHOLD_VALUE_FOR_INTERPRETING_VALUE_AS_MICROSECONDS
+            && aTrimDegreeOrMicrosecond <= THRESHOLD_VALUE_FOR_INTERPRETING_VALUE_AS_MICROSECONDS)
+#endif
+    {
+        // Trim is a difference, so no offset for 0 degree is required. Works for negative values too.
+        tTrimMicroseconds = ((int32_t) aTrimDegreeOrMicrosecond
+                * (int32_t) (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds)) / 180;
     }
+    _setTrimMicroseconds(tTrimMicroseconds, aDoWrite);
 }
 
 /**
- * @param aTrimMicroseconds This trim value is always added to the degree/units/microseconds value requested
- * @param aDoWrite If true, apply value directly to servo by calling _writeMicroseconds() using mLastTargetMicroseconds
- *                 This shows the effect of the trim as a servo movement
- *                 If false, no internal value e.g. ServoEasingNextPositionArray or mLastTargetMicroseconds is updated!
- * @note mTrimMicroseconds is exclusively added by _writeMicroseconds()
+ * @param aTrimMicroseconds This trim value is always added to the degree/microseconds value requested
+ * @param aDoWrite see setTrim()
+ * @note mTrimMicroseconds is exclusively added by applyTrimAndReverseToTargetMicroseconds()
  */
 void ServoEasing::_setTrimMicroseconds(int aTrimMicroseconds, bool aDoWrite) {
-    mTrimMicroseconds = aTrimMicroseconds;
 #if defined(LOCAL_DEBUG)
     Serial.print(F("Set trim to "));
     Serial.println(aTrimMicroseconds);
 #endif
 #if defined(ENABLE_MIN_AND_MAX_CONSTRAINTS)
-    mMaxMicroseconds -= aTrimMicroseconds;
-    mMinMicroseconds -= aTrimMicroseconds;
+    /*
+     * Constraints are checked before trim is added, so shift them by the change of trim.
+     * This way the physical limits of the servo stay the same.
+     */
+    int tTrimDelta = aTrimMicroseconds - mTrimMicroseconds;
+    mMaxMicroseconds -= tTrimDelta;
+    mMinMicroseconds -= tTrimDelta;
 #endif
+    mTrimMicroseconds = aTrimMicroseconds;
+
     if (aDoWrite) {
 #if defined(USE_PCA9685_SERVO_EXPANDER)
         mLastPCA9685Units = PCA9685_UNITS_INVALID;
@@ -809,15 +823,62 @@ void ServoEasing::_setTrimMicroseconds(int aTrimMicroseconds, bool aDoWrite) {
 }
 
 #if defined(ENABLE_MIN_AND_MAX_CONSTRAINTS)
+/**
+ * Internal function for setMinConstraint() and setMaxConstraint()
+ * @return true if parameter is a degree value and servo was reversed by attach(),
+ *         i.e. 0 degree has more microseconds than 180 degree.
+ *         Then the maximum degree is the minimum microseconds value and vice versa.
+ */
+bool ServoEasing::_isDegreeOfReversedServo(int aDegreeOrMicrosecond) {
+#if defined(DISABLE_MICROS_AS_DEGREE_PARAMETER)
+    (void) aDegreeOrMicrosecond; // Parameter is always degree
+#else
+    if (aDegreeOrMicrosecond > THRESHOLD_VALUE_FOR_INTERPRETING_VALUE_AS_MICROSECONDS) {
+        return false; // Parameter is microseconds
+    }
+#endif
+    return mServo0DegreeMicroseconds > mServo180DegreeMicroseconds;
+}
+
+/**
+ * Must be called after attach(), because attach() sets the mapping of degree to microseconds.
+ * Value is the same as used for write(), i.e. without trim and reverse applied.
+ */
 void ServoEasing::setMaxConstraint(int aMaxDegreeOrMicrosecond) {
-    mMaxMicroseconds = DegreeOrMicrosecondToMicroseconds(aMaxDegreeOrMicrosecond);
+    int tMicroseconds = DegreeOrMicrosecondToMicroseconds(aMaxDegreeOrMicrosecond);
+    if (_isDegreeOfReversedServo(aMaxDegreeOrMicrosecond)) {
+        mMinMicroseconds = tMicroseconds;
+    } else {
+        mMaxMicroseconds = tMicroseconds;
+    }
 }
+
+/**
+ * Must be called after attach(), see setMaxConstraint()
+ */
 void ServoEasing::setMinConstraint(int aMinDegreeOrMicrosecond) {
-    mMinMicroseconds = DegreeOrMicrosecondToMicroseconds(aMinDegreeOrMicrosecond);
+    int tMicroseconds = DegreeOrMicrosecondToMicroseconds(aMinDegreeOrMicrosecond);
+    if (_isDegreeOfReversedServo(aMinDegreeOrMicrosecond)) {
+        mMaxMicroseconds = tMicroseconds;
+    } else {
+        mMinMicroseconds = tMicroseconds;
+    }
 }
+/**
+ * Values are the same as used for write(), i.e. without trim and reverse applied.
+ * If trim is changed afterwards, the physical limits stay the same.
+ */
 void ServoEasing::setMinMaxConstraint(int aMinDegreeOrMicrosecond, int aMaxDegreeOrMicrosecond) {
-    mMinMicroseconds = DegreeOrMicrosecondToMicroseconds(aMinDegreeOrMicrosecond);
-    mMaxMicroseconds = DegreeOrMicrosecondToMicroseconds(aMaxDegreeOrMicrosecond);
+    int tMinMicroseconds = DegreeOrMicrosecondToMicroseconds(aMinDegreeOrMicrosecond);
+    int tMaxMicroseconds = DegreeOrMicrosecondToMicroseconds(aMaxDegreeOrMicrosecond);
+    if (tMinMicroseconds > tMaxMicroseconds) {
+        // Servo was reversed by attach(), i.e. 0 degree has more microseconds than 180 degree
+        int tSwap = tMinMicroseconds;
+        tMinMicroseconds = tMaxMicroseconds;
+        tMaxMicroseconds = tSwap;
+    }
+    mMinMicroseconds = tMinMicroseconds;
+    mMaxMicroseconds = tMaxMicroseconds;
 }
 #endif
 
@@ -834,10 +895,10 @@ uint_fast8_t ServoEasing::getEasingType() {
 void ServoEasing::registerUserEaseInFunction(float (*aUserEaseInFunction)(float aFactorOfTimeCompletion, void *aUserDataPointer),
         void *aUserDataPointer) {
     mUserEaseInFunction = aUserEaseInFunction;
-    UserDataPointer = aUserDataPointer;
+    mUserDataPointer = aUserDataPointer;
 }
 void ServoEasing::setUserDataPointer(void *aUserDataPointer) {
-    UserDataPointer = aUserDataPointer;
+    mUserDataPointer = aUserDataPointer;
 }
 #  endif
 #endif // !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
@@ -946,21 +1007,9 @@ void ServoEasing::_writeMicroseconds(int aTargetMicroseconds) {
 #endif // TRACE
 
     /*
-     * Trim added - this is the only place mTrimMicroseconds is evaluated
+     * Apply trim
      */
-    aTargetMicroseconds += mTrimMicroseconds;
-    /*
-     * Reverse applied, values for 0 to 180 are swapped if reverse - this is the only place mOperateServoReverse is evaluated
-     *  (except in the DegreeToMicrosecondsWithTrimAndReverse() function for external testing purposes)
-     */
-    if (mOperateServoReverse) {
-        aTargetMicroseconds = mServo180DegreeMicroseconds
-                - (aTargetMicroseconds - mServo0DegreeMicroseconds);
-#if defined(LOCAL_TRACE)
-        Serial.print(F(" +reverse="));
-        Serial.print(aTargetMicroseconds);
-#endif
-    }
+    aTargetMicroseconds = applyTrimAndReverseToTargetMicroseconds(aTargetMicroseconds);
 
 #if defined(PRINT_FOR_SERIAL_PLOTTER) && !defined(LOCAL_TRACE)
     Serial.print(' '); // leading separator to separate multiple servo values
@@ -971,7 +1020,7 @@ void ServoEasing::_writeMicroseconds(int aTargetMicroseconds) {
 #  if defined(LOCAL_TRACE)
     // For each pin show PWM on value used below
     Serial.print(F(" s="));
-    Serial.print(mServoPin * (4096 - (DEFAULT_PCA9685_UNITS_FOR_180_DEGREE + 100)) / 15); // mServoPin * 233
+    Serial.print(mServoPin * ((4096 - (DEFAULT_PCA9685_UNITS_FOR_180_DEGREE + 100)) / 15)); // mServoPin * 233, same as used for setPWM() below
 #  endif
 #  if defined(USE_SERVO_LIB)
     if (mServoIsConnectedToExpander) {
@@ -983,7 +1032,7 @@ void ServoEasing::_writeMicroseconds(int aTargetMicroseconds) {
         }
     } else {
 #    if defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
-        writeMicrosecondsLightweightServo(aTargetMicroseconds, (mServoPin == LIGHTWEIGHT_SERVO_CHANNEL_A_PIN));
+        writeMicrosecondsLightweightServoPin(aTargetMicroseconds, mServoPin); // The ...Servo() variant without "Pin" exists only for ATmega328
 #    else
         Servo::writeMicroseconds(aTargetMicroseconds); // requires 7 us
 #    endif
@@ -1020,20 +1069,34 @@ void ServoEasing::_writeMicroseconds(int aTargetMicroseconds) {
 
 /**
  * Used to convert e.g. mLastTargetMicroseconds back to degree
- * @param aMicroseconds For servos connected to a PCA9685 assume units, else assume microseconds
+ * @param aMicroseconds Always microseconds, also for servos connected to a PCA9685 (since version 4.0.0)
+ * @return Degree, rounded to the nearest integer. Works also for negative degrees
+ *         and for servos reversed by attach(), i.e. 0 degree has more microseconds than 180 degree.
  * Do not use map function, because it does no rounding
  */
 int ServoEasing::MicrosecondsToDegree(int aMicroseconds) {
-    /**
+    /*
      * Formula for microseconds:
-     * (aMicroseconds - mServo0DegreeMicroseconds) * (180 / 1856) // 1856 = 180 - 0 degree micros
+     * (aMicroseconds - mServo0DegreeMicroseconds) * 180 / (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds)
      */
-// remove zero degree offset
-    int32_t tResult = aMicroseconds - mServo0DegreeMicroseconds;
-// here we deal with microseconds
-    tResult = (tResult * 180) + 928; // 928 is the value for 1/2 degree before scaling; (1856 = 180 - 0 degree micros) / 2
-// scale by 180 degree range (180 - 0 degree micros)
-    return (tResult / (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds));
+    int32_t tResult = (int32_t) (aMicroseconds - mServo0DegreeMicroseconds) * 180; // remove zero degree offset
+    int tMicrosecondsFor180Degree = mServo180DegreeMicroseconds - mServo0DegreeMicroseconds; // 1856 for default values
+
+    if (tMicrosecondsFor180Degree < 0) {
+        // Servo is reversed by attach(). Change both signs, this does not change the quotient
+        tMicrosecondsFor180Degree = -tMicrosecondsFor180Degree;
+        tResult = -tResult;
+    }
+
+    /*
+     * Add or subtract 1/2 degree for rounding, because integer division always truncates towards 0
+     */
+    if (tResult >= 0) {
+        tResult += tMicrosecondsFor180Degree / 2;
+    } else {
+        tResult -= tMicrosecondsFor180Degree / 2;
+    }
+    return tResult / tMicrosecondsFor180Degree;
 }
 
 /**
@@ -1053,8 +1116,8 @@ int ServoEasing::DegreeOrMicrosecondToMicroseconds(int aDegreeOrMicrosecond) {
          */
 //        return map(aDegreeOrMicrosecond, 0, 180, mServo0DegreeMicroseconds, mServo180DegreeMicroseconds);
         // This is equivalent, because we know 0 and 180, and saves 20 bytes program space and is faster :-)
-        return ((int32_t) (aDegreeOrMicrosecond * (int32_t) (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds))
-                / 180L) + mServo0DegreeMicroseconds;
+        return ((int32_t) (aDegreeOrMicrosecond * (int32_t) (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds)) / 180L)
+                + mServo0DegreeMicroseconds;
     } else {
         /*
          * Here aDegreeOrMicrosecond contains microseconds
@@ -1073,7 +1136,6 @@ int ServoEasing::DegreeOrMicrosecondToMicrosecondsOrUnits(int aDegreeOrMicroseco
 }
 
 int ServoEasing::DegreeOrMicrosecondToMicroseconds(float aDegreeOrMicrosecond) {
-// For microseconds and PCA9685 units:
 #if defined(DISABLE_MICROS_AS_DEGREE_PARAMETER)
     return ((int32_t) (aDegreeOrMicrosecond * ((float) (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds))))
             / 180 + mServo0DegreeMicroseconds; // return microseconds here
@@ -1082,8 +1144,8 @@ int ServoEasing::DegreeOrMicrosecondToMicroseconds(float aDegreeOrMicrosecond) {
         /*
          * Here aDegreeOrMicrosecond contains degree
          */
-        return ((int32_t) (aDegreeOrMicrosecond * ((float) (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds))))
-                / 180 + mServo0DegreeMicroseconds; // return microseconds here
+        return ((int32_t) (aDegreeOrMicrosecond * ((float) (mServo180DegreeMicroseconds - mServo0DegreeMicroseconds)))) / 180
+                + mServo0DegreeMicroseconds; // return microseconds here
 
     } else {
         /*
@@ -1098,13 +1160,7 @@ int ServoEasing::DegreeOrMicrosecondToMicroseconds(float aDegreeOrMicrosecond) {
  * Mainly for testing, since trim and reverse are applied at each write.
  */
 int ServoEasing::DegreeToMicrosecondsWithTrimAndReverse(int aDegree) {
-// For microseconds and PCA9685 units:
-    int tResultValue = map(aDegree, 0, 180, mServo0DegreeMicroseconds, mServo180DegreeMicroseconds);
-    tResultValue += mTrimMicroseconds;
-    if (mOperateServoReverse) {
-        tResultValue = mServo180DegreeMicroseconds - (tResultValue - mServo0DegreeMicroseconds);
-    }
-    return tResultValue;
+    return applyTrimAndReverseToTargetMicroseconds(DegreeOrMicrosecondToMicroseconds(aDegree));
 }
 
 void ServoEasing::easeTo(int aTargetDegreeOrMicrosecond) {
@@ -1116,54 +1172,49 @@ void ServoEasing::easeTo(float aTargetDegreeOrMicrosecond) {
 }
 
 /**
+ * Internal function, common part of the blocking easeTo() and easeToD() functions
+ * Blocking wait without interrupt, until movement has finished
+ */
+void ServoEasing::_updateUntilStopped() {
+    bool tStopped;
+    do {
+        // First do the delay, then check for update, since we are called directly after start and there is nothing to move yet
+        delay(SERVO_REFRESH_INTERVAL_MILLIS); // 20 ms
+#if defined(PRINT_FOR_SERIAL_PLOTTER)
+        tStopped = updateAllServos(); // Update all servos in order to always create a complete plotter data set
+#else
+        tStopped = update();
+#endif
+    } while (!tStopped);
+}
+
+/**
  * Blocking move without interrupt
- * @param aTargetDegreeOrMicrosecond  For servos connected to a PCA9685 assume units, else assume microseconds
+ * @param aTargetDegreeOrMicrosecond  Values up to THRESHOLD_VALUE_FOR_INTERPRETING_VALUE_AS_MICROSECONDS (360) are degree, others are microseconds
  * @param aDegreesPerSecond     Can range from 1 to the physically maximum value of 450
  */
 void ServoEasing::easeTo(int aTargetDegreeOrMicrosecond, uint_fast16_t aDegreesPerSecond) {
     startEaseTo(aTargetDegreeOrMicrosecond, aDegreesPerSecond, DO_NOT_START_UPDATE_BY_INTERRUPT); // no interrupts
-    do {
-        // First do the delay, then check for update, since we are probably called directly after start and there is nothing to move yet
-        delay(SERVO_REFRESH_INTERVAL_MILLIS); // 20 ms
-#if defined(PRINT_FOR_SERIAL_PLOTTER)
-    } while (!updateAllServos()); // Update all servos in order to always create a complete plotter data set
-#else
-    } while (!update());
-#endif
+    _updateUntilStopped();
 }
 
 void ServoEasing::easeTo(float aTargetDegreeOrMicrosecond, uint_fast16_t aDegreesPerSecond) {
     startEaseTo(aTargetDegreeOrMicrosecond, aDegreesPerSecond, DO_NOT_START_UPDATE_BY_INTERRUPT); // no interrupts
-    do {
-        // First do the delay, then check for update, since we are probably called directly after start and there is nothing to move yet
-        delay(SERVO_REFRESH_INTERVAL_MILLIS); // 20 ms
-#if defined(PRINT_FOR_SERIAL_PLOTTER)
-    } while (!updateAllServos());
-#else
-    } while (!update());
-#endif
+    _updateUntilStopped();
 }
 
+/**
+ * Blocking move without interrupt, using duration instead of speed
+ * @param aMillisForMove    Duration of the move in milliseconds
+ */
 void ServoEasing::easeToD(int aTargetDegreeOrMicrosecond, uint32_t aMillisForMove) {
-    startEaseToD(aTargetDegreeOrMicrosecond, aMillisForMove, DO_NOT_START_UPDATE_BY_INTERRUPT);
-    do {
-        delay(SERVO_REFRESH_INTERVAL_MILLIS); // 20 ms
-#if defined(PRINT_FOR_SERIAL_PLOTTER)
-    } while (!updateAllServos());
-#else
-    } while (!update());
-#endif
+    startEaseToD(aTargetDegreeOrMicrosecond, aMillisForMove, DO_NOT_START_UPDATE_BY_INTERRUPT); // no interrupts
+    _updateUntilStopped();
 }
 
 void ServoEasing::easeToD(float aTargetDegreeOrMicrosecond, uint32_t aMillisForMove) {
-    startEaseToD(aTargetDegreeOrMicrosecond, aMillisForMove, DO_NOT_START_UPDATE_BY_INTERRUPT);
-    do {
-        delay(SERVO_REFRESH_INTERVAL_MILLIS); // 20 ms
-#if defined(PRINT_FOR_SERIAL_PLOTTER)
-    } while (!updateAllServos());
-#else
-    } while (!update());
-#endif
+    startEaseToD(aTargetDegreeOrMicrosecond, aMillisForMove, DO_NOT_START_UPDATE_BY_INTERRUPT); // no interrupts
+    _updateUntilStopped();
 }
 
 bool ServoEasing::setEaseTo(unsigned int aTargetDegreeOrMicrosecond) {
@@ -1210,92 +1261,59 @@ bool ServoEasing::startEaseTo(unsigned int aTargetDegreeOrMicrosecond, uint_fast
 }
 
 /**
- * Compute the MillisForCompleteMove parameter for use of startEaseToD() function
- * and handle CALL_STYLE_BOUNCING_OUT_IN flag, which requires double time
+ * Internal function, common part of the startEaseTo() functions
+ * Computes the duration as integer, with "less" precision
+ * and handles CALL_STYLE_BOUNCING_OUT_IN flag, which requires double time
+ * @return Duration of move in milliseconds, to be used for startEaseToD()
+ */
+uint32_t ServoEasing::_computeMillisForCompleteMove(int aTargetDegreeOrMicrosecond, uint_fast16_t aDegreesPerSecond) {
+    /*
+     * Avoid division by 0 below
+     */
+    if (aDegreesPerSecond == 0) {
+#if defined(LOCAL_DEBUG)
+        Serial.println(F("Speed is 0 -> set to 1"));
+#endif
+        aDegreesPerSecond = 1;
+    }
+
+    /*
+     * Get / convert target degree for computation of duration
+     */
+    int tTargetDegree = aTargetDegreeOrMicrosecond; // no conversion required for DISABLE_MICROS_AS_DEGREE_PARAMETER
+#if !defined(DISABLE_MICROS_AS_DEGREE_PARAMETER)
+    if (aTargetDegreeOrMicrosecond > THRESHOLD_VALUE_FOR_INTERPRETING_VALUE_AS_MICROSECONDS) {
+        tTargetDegree = MicrosecondsToDegree(aTargetDegreeOrMicrosecond);
+    }
+#endif
+
+    int tCurrentDegree = MicrosecondsToDegree(mLastTargetMicroseconds);
+
+    uint32_t tMillisForCompleteMove = (abs(tTargetDegree - tCurrentDegree) * (long) MILLIS_IN_ONE_SECOND) / aDegreesPerSecond; // (long) saves 28 bytes :-)
+
+#if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
+    // bouncing has double movement, so take double time
+    if ((mEasingType & CALL_STYLE_MASK) == CALL_STYLE_BOUNCING_OUT_IN) {
+        tMillisForCompleteMove *= 2;
+    }
+#endif
+
+    return tMillisForCompleteMove;
+}
+
+/**
+ * Computes the duration of the move from the speed and calls startEaseToD()
  * @return false if servo was still moving
  */
 bool ServoEasing::startEaseTo(int aTargetDegreeOrMicrosecond, uint_fast16_t aDegreesPerSecond, bool aStartUpdateByInterrupt) {
-//    return startEaseTo((float) aTargetDegreeOrMicrosecond,  aDegreesPerSecond,  aStartUpdateByInterrupt); // saves 400 bytes
-    /*
-     * Avoid division by 0 below
-     */
-    if (aDegreesPerSecond == 0) {
-#if defined(LOCAL_DEBUG)
-        Serial.println(F("Speed is 0 -> set to 1"));
-#endif
-        aDegreesPerSecond = 1;
-    }
-
-    /*
-     * Get / convert target degree for computation of duration
-     */
-    int tTargetDegree = aTargetDegreeOrMicrosecond;
-#if defined(DISABLE_MICROS_AS_DEGREE_PARAMETER)
-     tTargetDegree = aTargetDegreeOrMicrosecond; // no conversion required here
-#else
-// Convert aDegreeOrMicrosecond to target degree
-    if (aTargetDegreeOrMicrosecond > THRESHOLD_VALUE_FOR_INTERPRETING_VALUE_AS_MICROSECONDS) {
-        tTargetDegree = MicrosecondsToDegree(aTargetDegreeOrMicrosecond);
-    }
-#endif
-
-    int tCurrentDegree = MicrosecondsToDegree(mLastTargetMicroseconds);
-
-    /*
-     * Compute the MillisForCompleteMove parameter for use of startEaseToD() function
-     */
-    uint32_t tMillisForCompleteMove = abs(tTargetDegree - tCurrentDegree) * MILLIS_IN_ONE_SECOND / aDegreesPerSecond;
-
-// bouncing has double movement, so take double time
-#if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
-    if ((mEasingType & CALL_STYLE_MASK) == CALL_STYLE_BOUNCING_OUT_IN) {
-        tMillisForCompleteMove *= 2;
-    }
-#endif
-
-    return startEaseToD(aTargetDegreeOrMicrosecond, tMillisForCompleteMove, aStartUpdateByInterrupt);
+    return startEaseToD(aTargetDegreeOrMicrosecond, _computeMillisForCompleteMove(aTargetDegreeOrMicrosecond, aDegreesPerSecond),
+            aStartUpdateByInterrupt);
 }
 
 bool ServoEasing::startEaseTo(float aTargetDegreeOrMicrosecond, uint_fast16_t aDegreesPerSecond, bool aStartUpdateByInterrupt) {
-    /*
-     * Avoid division by 0 below
-     */
-    if (aDegreesPerSecond == 0) {
-#if defined(LOCAL_DEBUG)
-        Serial.println(F("Speed is 0 -> set to 1"));
-#endif
-        aDegreesPerSecond = 1;
-    }
-
-    /*
-     * Get / convert target degree for computation of duration
-     * Do this as integer computation, with "less" precision
-     */
-    int tTargetDegree = aTargetDegreeOrMicrosecond;
-#if defined(DISABLE_MICROS_AS_DEGREE_PARAMETER)
-     tTargetDegree = aTargetDegreeOrMicrosecond; // no conversion required here
-#else
-// Convert aDegreeOrMicrosecond to target degree
-    if (aTargetDegreeOrMicrosecond > THRESHOLD_VALUE_FOR_INTERPRETING_VALUE_AS_MICROSECONDS) {
-        tTargetDegree = MicrosecondsToDegree(aTargetDegreeOrMicrosecond);
-    }
-#endif
-
-    int tCurrentDegree = MicrosecondsToDegree(mLastTargetMicroseconds);
-
-    /*
-     * Compute the MillisForCompleteMove parameter for use of startEaseToD() function
-     */
-    uint32_t tMillisForCompleteMove = abs(tTargetDegree - tCurrentDegree) * MILLIS_IN_ONE_SECOND / aDegreesPerSecond;
-
-// bouncing has double movement, so take double time
-#if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
-    if ((mEasingType & CALL_STYLE_MASK) == CALL_STYLE_BOUNCING_OUT_IN) {
-        tMillisForCompleteMove *= 2;
-    }
-#endif
-
-    return startEaseToD(aTargetDegreeOrMicrosecond, tMillisForCompleteMove, aStartUpdateByInterrupt);
+    // Integer precision is sufficient for the duration, the target position itself is still passed as float
+    return startEaseToD(aTargetDegreeOrMicrosecond,
+            _computeMillisForCompleteMove((int) aTargetDegreeOrMicrosecond, aDegreesPerSecond), aStartUpdateByInterrupt);
 }
 
 /**
@@ -1317,9 +1335,10 @@ bool ServoEasing::setEaseToD(float aTargetDegreeOrMicrosecond, uint32_t aMillisF
 /**
  * stay at the position for aMillisToWait
  * Used as delay for callback
+ * Does not change ServoEasingNextPositionArray
  */
 bool ServoEasing::noMovement(uint_fast16_t aMillisToWait) {
-    return startEaseToD(mLastTargetMicroseconds, aMillisToWait, START_UPDATE_BY_INTERRUPT);
+    return _startEaseToDMicroseconds(mLastTargetMicroseconds, aMillisToWait, START_UPDATE_BY_INTERRUPT);
 }
 
 bool ServoEasing::startEaseToD(unsigned int aDegreeOrMicrosecond, uint32_t aMillisForMove, bool aStartUpdateByInterrupt) {
@@ -1327,66 +1346,11 @@ bool ServoEasing::startEaseToD(unsigned int aDegreeOrMicrosecond, uint32_t aMill
 }
 
 /**
- * Sets up all the values required for a smooth move to new value
- * Lower level function with time instead of speed parameter
+ * Internal function, common part of all startEaseToD() functions and noMovement()
+ * @param aEndMicroseconds Always microseconds, no degree, without trim and reverse applied
  * @return false if servo was still moving
  */
-bool ServoEasing::startEaseToD(int aDegreeOrMicrosecond, uint32_t aMillisForMove, bool aStartUpdateByInterrupt) {
-    /*
-     * Check for valid initialization of servo.
-     */
-    if (mServoIndex == INVALID_SERVO) {
-#if defined(LOCAL_TRACE)
-        Serial.print(F("Error: detached servo"));
-#endif
-        return true;
-    }
-
-#if defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
-    if (true) {
-#else
-    if (mEasingType != EASE_DUMMY_MOVE) {
-        // No end position for dummy move. This forces mDeltaMicroseconds to zero, avoiding any movement
-#endif
-        // write the position also to ServoEasingNextPositionArray
-        ServoEasingNextPositionArray[mServoIndex] = aDegreeOrMicrosecond;
-        mEndMicroseconds = DegreeOrMicrosecondToMicroseconds(aDegreeOrMicrosecond);
-    }
-    int tCurrentMicroseconds = mLastTargetMicroseconds;
-    mDeltaMicroseconds = mEndMicroseconds - tCurrentMicroseconds;
-
-    mMillisForCompleteMove = aMillisForMove;
-    mStartMicroseconds = tCurrentMicroseconds;
-
-#if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
-    if ((mEasingType & CALL_STYLE_MASK) == CALL_STYLE_BOUNCING_OUT_IN) {
-        // bouncing has same end position as start position
-        mEndMicroseconds = tCurrentMicroseconds;
-    }
-#endif
-
-    mMillisAtStartMove = millis();
-
-#if defined(LOCAL_TRACE)
-    printDynamic(&Serial, true);
-#elif defined(LOCAL_DEBUG)
-    printDynamic(&Serial);
-#endif
-
-    bool tReturnValue = !mServoMoves;
-
-    mServoMoves = true;
-#if !defined(DISABLE_PAUSE_RESUME)
-    mServoIsPaused = false;
-#endif
-    if (aStartUpdateByInterrupt && !sInterruptsAreActive) {
-        enableServoEasingInterrupt();
-    }
-
-    return tReturnValue;
-}
-
-bool ServoEasing::startEaseToD(float aDegreeOrMicrosecond, uint32_t aMillisForMove, bool aStartUpdateByInterrupt) {
+bool ServoEasing::_startEaseToDMicroseconds(int aEndMicroseconds, uint32_t aMillisForMove, bool aStartUpdateByInterrupt) {
     /*
      * Check for valid initialization of servo.
      */
@@ -1397,21 +1361,16 @@ bool ServoEasing::startEaseToD(float aDegreeOrMicrosecond, uint32_t aMillisForMo
         return true;
     }
 
-#if defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
-        if (true) {
-#else
-    if (mEasingType != EASE_DUMMY_MOVE) {
+#if !defined(DISABLE_PAUSE_RESUME)
+    mServoIsPaused = true; // Block update before changing values below
+    __asm__ __volatile__ ("" ::: "memory");
+    // All values above must be written to block update()
 #endif
-        // write the position also to ServoEasingNextPositionArray
-        ServoEasingNextPositionArray[mServoIndex] = aDegreeOrMicrosecond;
-        // No end position for dummy move. This forces mDeltaMicroseconds to zero, avoiding any movement
-        mEndMicroseconds = DegreeOrMicrosecondToMicroseconds(aDegreeOrMicrosecond);
-    }
     int tCurrentMicroseconds = mLastTargetMicroseconds;
-    mDeltaMicroseconds = mEndMicroseconds - tCurrentMicroseconds;
-
-    mMillisForCompleteMove = aMillisForMove;
     mStartMicroseconds = tCurrentMicroseconds;
+    mEndMicroseconds = aEndMicroseconds;
+    mDeltaMicroseconds = aEndMicroseconds - tCurrentMicroseconds;
+    mMillisForCompleteMove = aMillisForMove;
 
 #if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
     if ((mEasingType & CALL_STYLE_MASK) == CALL_STYLE_BOUNCING_OUT_IN) {
@@ -1422,17 +1381,17 @@ bool ServoEasing::startEaseToD(float aDegreeOrMicrosecond, uint32_t aMillisForMo
 
     mMillisAtStartMove = millis();
 
-#if defined(LOCAL_TRACE)
-    printDynamic(&Serial, true);
-#elif defined(LOCAL_DEBUG)
+#if defined(LOCAL_TRACE) || defined(LOCAL_DEBUG)
     printDynamic(&Serial);
 #endif
 
     bool tReturnValue = !mServoMoves;
 
-    // Check after printDynamic() to see the values
+    // Set after printDynamic() to see the values
     mServoMoves = true;
 #if !defined(DISABLE_PAUSE_RESUME)
+    __asm__ __volatile__ ("" ::: "memory");
+    // All values above must be written before update() is unblocked
     mServoIsPaused = false;
 #endif
     if (aStartUpdateByInterrupt && !sInterruptsAreActive) {
@@ -1440,6 +1399,38 @@ bool ServoEasing::startEaseToD(float aDegreeOrMicrosecond, uint32_t aMillisForMo
     }
 
     return tReturnValue;
+}
+/**
+ * Sets up all the values required for a smooth move to new value
+ * Lower level function with time instead of speed parameter
+ * @return false if servo was still moving
+ */
+bool ServoEasing::startEaseToD(int aDegreeOrMicrosecond, uint32_t aMillisForMove, bool aStartUpdateByInterrupt) {
+    int tEndMicroseconds = mLastTargetMicroseconds; // Dummy move and detached servo: stay at current position
+    if (mServoIndex != INVALID_SERVO
+#if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
+            && mEasingType != EASE_DUMMY_MOVE
+#endif
+    ) {
+        // write the position also to ServoEasingNextPositionArray
+        ServoEasingNextPositionArray[mServoIndex] = aDegreeOrMicrosecond;
+        tEndMicroseconds = DegreeOrMicrosecondToMicroseconds(aDegreeOrMicrosecond);
+    }
+    return _startEaseToDMicroseconds(tEndMicroseconds, aMillisForMove, aStartUpdateByInterrupt);
+}
+
+bool ServoEasing::startEaseToD(float aDegreeOrMicrosecond, uint32_t aMillisForMove, bool aStartUpdateByInterrupt) {
+    int tEndMicroseconds = mLastTargetMicroseconds; // Dummy move and detached servo: stay at current position
+    if (mServoIndex != INVALID_SERVO
+#if !defined(PROVIDE_ONLY_LINEAR_MOVEMENT)
+            && mEasingType != EASE_DUMMY_MOVE
+#endif
+    ) {
+        // write the position also to ServoEasingNextPositionArray
+        ServoEasingNextPositionArray[mServoIndex] = aDegreeOrMicrosecond;
+        tEndMicroseconds = DegreeOrMicrosecondToMicroseconds(aDegreeOrMicrosecond);
+    }
+    return _startEaseToDMicroseconds(tEndMicroseconds, aMillisForMove, aStartUpdateByInterrupt);
 }
 
 /**
@@ -1457,28 +1448,30 @@ void ServoEasing::stop() {
 
 void ServoEasing::pause() {
 #if !defined(DISABLE_PAUSE_RESUME)
-    mMillisAtStopMove = millis();
-    mServoIsPaused = true;
+    if (!mServoIsPaused) {
+        mMillisAtStopMove = millis();
+        mServoIsPaused = true;
+    }
 #endif
 }
 
 void ServoEasing::resumeWithInterrupts() {
-#if !defined(DISABLE_PAUSE_RESUME)
-    mMillisAtStartMove += millis() - mMillisAtStopMove; // adjust the start time in order to continue the position of the pause() command.
-    mServoIsPaused = false;
-#endif
+    resumeWithoutInterrupts();
     enableServoEasingInterrupt();
 }
 
 void ServoEasing::resumeWithoutInterrupts() {
 #if !defined(DISABLE_PAUSE_RESUME)
-    mMillisAtStartMove += millis() - mMillisAtStopMove; // adjust the start time in order to continue the position of the pause() command.
-    mServoIsPaused = false;
+    // Adjust only if paused, otherwise a stale mMillisAtStopMove from a former pause() would shift the start time.
+    if (mServoIsPaused) {
+        mMillisAtStartMove += millis() - mMillisAtStopMove; // adjust the start time in order to continue the position of the pause() command.
+        mServoIsPaused = false;
+    }
 #endif
 }
 
 void ServoEasing::setTargetPositionReachedHandler(void (*aTargetPositionReachedHandler)(ServoEasing*)) {
-    TargetPositionReachedHandler = aTargetPositionReachedHandler;
+    mTargetPositionReachedHandler = aTargetPositionReachedHandler;
 }
 
 /**
@@ -1502,9 +1495,9 @@ bool ServoEasing::update() {
         // end of time reached -> write end position and return true
         _writeMicroseconds(mEndMicroseconds);
         mServoMoves = false;
-        if(TargetPositionReachedHandler != nullptr){
+        if(mTargetPositionReachedHandler != nullptr){
             // Call end callback function
-            TargetPositionReachedHandler(this);
+            mTargetPositionReachedHandler(this);
         }
         return !mServoMoves; // mServoMoves may be changed by callback handler
     }
@@ -1554,9 +1547,9 @@ bool ServoEasing::update() {
         // end of time reached -> write end position and return true
         _writeMicroseconds(mEndMicroseconds);
         mServoMoves = false;
-        if (TargetPositionReachedHandler != nullptr) {
+        if (mTargetPositionReachedHandler != nullptr) {
             // Call end callback function
-            TargetPositionReachedHandler(this);
+            mTargetPositionReachedHandler(this);
         }
         return !mServoMoves; // mServoMoves may be changed by callback handler
     }
@@ -1623,7 +1616,7 @@ bool ServoEasing::update() {
 #if defined(ENABLE_EASE_USER) || defined(ENABLE_EASE_PRECISION) // Only these two types returns microseconds yet
         // Threshold of 400 corresponds to around -14 degree
         if (tFactorOfMovementCompletion >= EASE_FUNCTION_MICROSECONDS_INDICATOR_OFFSET) {
-            // Here we have called an easing function, which returns microseconds or units instead of the factor of completion (0.0 to 1.0)
+            // Here we have called an easing function, which returns microseconds instead of the factor of completion (0.0 to 1.0)
             tNewMicroseconds = tFactorOfMovementCompletion; // get the microseconds delivered by the function
         } else
 #endif
@@ -1663,7 +1656,7 @@ float ServoEasing::callEasingFunction(float aFactorOfTimeCompletion) {
 #  if defined(ENABLE_EASE_USER)
     case EASE_USER_DIRECT:
         if (mUserEaseInFunction != nullptr) {
-            return mUserEaseInFunction(aFactorOfTimeCompletion, UserDataPointer);
+            return mUserEaseInFunction(aFactorOfTimeCompletion, mUserDataPointer);
         } else {
             return 0.0;
         }
@@ -1797,15 +1790,23 @@ void ServoEasing::print(Print *aSerial, bool doExtendedOutput) {
 
 /**
  * @param aSerial The Print object on which to write, for Arduino you can use &Serial.
- * @param aEasingType No range checking!
+ * @param aEasingType If no name is available for this type, its number is printed instead.
  */
 void ServoEasing::printEasingType(Print *aSerial, uint_fast8_t aEasingType) {
+    uint_fast8_t tEasingTypeIndex = aEasingType & EASE_TYPE_MASK;
+
+    // The size of easeTypeStrings depends on PROVIDE_ONLY_LINEAR_MOVEMENT and DISABLE_COMPLEX_FUNCTIONS
+    if (tEasingTypeIndex >= (sizeof(easeTypeStrings) / sizeof(easeTypeStrings[0]))) {
+        aSerial->print(tEasingTypeIndex);
+    } else {
 #  if defined(__AVR__)
-    const char *tEaseTypeStringPtr = (char*) pgm_read_word(&easeTypeStrings[aEasingType & EASE_TYPE_MASK]);
-    aSerial->print((__FlashStringHelper*) (tEaseTypeStringPtr));
+        const char *tEaseTypeStringPtr = (const char*) pgm_read_word(&easeTypeStrings[tEasingTypeIndex]);
+        aSerial->print((const __FlashStringHelper*) (tEaseTypeStringPtr));
 #  else
-    aSerial->print(easeTypeStrings[aEasingType & EASE_TYPE_MASK]);
+        aSerial->print(easeTypeStrings[tEasingTypeIndex]);
 #  endif
+    }
+
     uint_fast8_t tEasingTypeCallStyle = aEasingType & CALL_STYLE_MASK;
     if (tEasingTypeCallStyle == CALL_STYLE_IN) {
         aSerial->print(F("_in"));
@@ -1814,15 +1815,18 @@ void ServoEasing::printEasingType(Print *aSerial, uint_fast8_t aEasingType) {
     } else if (tEasingTypeCallStyle == CALL_STYLE_IN_OUT) {
         aSerial->print(F("_in_out"));
     } else {
-        aSerial->print(F("_bouncing_in_out"));
+        aSerial->print(F("_bouncing_out_in")); // CALL_STYLE_BOUNCING_OUT_IN
     }
 }
 
 int ServoEasing::applyTrimAndReverseToTargetMicroseconds(int aTargetMicroseconds) {
     aTargetMicroseconds += mTrimMicroseconds;
+    /*
+     * Reverse applied, values for 0 to 180 are swapped if reverse.
+     * This is the only place mOperateServoReverse and mTrimMicroseconds are evaluated.
+     */
     if (mOperateServoReverse) {
-        aTargetMicroseconds = mServo180DegreeMicroseconds
-                - (aTargetMicroseconds - mServo0DegreeMicroseconds);
+        aTargetMicroseconds = mServo180DegreeMicroseconds - (aTargetMicroseconds - mServo0DegreeMicroseconds);
     }
     return aTargetMicroseconds;
 }
@@ -1853,13 +1857,7 @@ void ServoEasing::printDynamic(Print *aSerial, bool doExtendedOutput) {
     }
 
     aSerial->print(F(" = "));
-    int tDelta;
-    if (mDeltaMicroseconds >= 0) {
-        tDelta = MicrosecondsToDegree(mDeltaMicroseconds + mServo0DegreeMicroseconds);
-    } else {
-        tDelta = -MicrosecondsToDegree(mServo0DegreeMicroseconds - mDeltaMicroseconds);
-    }
-    aSerial->print(tDelta);
+    aSerial->print(MicrosecondsToDegree(mDeltaMicroseconds + mServo0DegreeMicroseconds));
     if (doExtendedOutput) {
         aSerial->print('|');
         aSerial->print(mDeltaMicroseconds);
@@ -1899,11 +1897,7 @@ void ServoEasing::printStatic(Print *aSerial) {
     aSerial->print(mServo180DegreeMicroseconds);
 
     aSerial->print(F(" trim="));
-    if (mTrimMicroseconds >= 0) {
-        aSerial->print(MicrosecondsToDegree(mTrimMicroseconds + mServo0DegreeMicroseconds));
-    } else {
-        aSerial->print(-MicrosecondsToDegree(mServo0DegreeMicroseconds - mTrimMicroseconds));
-    }
+    aSerial->print(MicrosecondsToDegree(mTrimMicroseconds + mServo0DegreeMicroseconds));
     aSerial->print('|');
     aSerial->print(mTrimMicroseconds);
 
@@ -1915,8 +1909,7 @@ void ServoEasing::printStatic(Print *aSerial) {
     aSerial->print(mPCA9685I2CAddress, HEX);
 #if !defined(USE_SOFT_I2C_MASTER)
     aSerial->print(F(" &Wire=0x"));
-//    aSerial->print((uintptr_t) mI2CClass, HEX); // defined since C++11
-    aSerial->print((uint_fast16_t) mI2CClass, HEX);
+    aSerial->print((uintptr_t) mI2CClass, HEX);
 #endif
 
 #  if defined(USE_SERVO_LIB)
@@ -1926,13 +1919,13 @@ void ServoEasing::printStatic(Print *aSerial) {
 #endif
 
     aSerial->print(F(" callback=0x"));
-    aSerial->print((__SIZE_TYPE__) TargetPositionReachedHandler, HEX);
+    aSerial->print((uintptr_t) mTargetPositionReachedHandler, HEX);
 
     aSerial->print(F(" MAX_EASING_SERVOS="));
     aSerial->print(MAX_EASING_SERVOS);
 
     aSerial->print(F(" this=0x"));
-    aSerial->println((uint_fast16_t) this, HEX);
+    aSerial->println((uintptr_t) this, HEX);
 }
 
 void ServoEasing::printExtra(Print *aSerial) {
@@ -2010,8 +2003,8 @@ void enableServoEasingInterrupt() {
 #  if defined(__AVR_ATmega1280__) || defined(__AVR_ATmega2560__)
 #    if defined(USE_PCA9685_SERVO_EXPANDER) && !defined(USE_SERVO_LIB)
 // set timer 5 to 20 ms, since the servo library does not do this for us
-    TCCR5A = _BV(WGM11);// FastPWM Mode mode TOP (20 ms) determined by ICR1
-    TCCR5B = _BV(WGM13) | _BV(WGM12) | _BV(CS11);// set prescaler to 8, FastPWM mode mode bits WGM13 + WGM12
+    TCCR5A = _BV(WGM51);// FastPWM Mode mode TOP (20 ms) determined by ICR5
+    TCCR5B = _BV(WGM53) | _BV(WGM52) | _BV(CS51);// set prescaler to 8, FastPWM mode mode bits WGM53 + WGM52
     ICR5 = (F_CPU / 8) / SERVO_REFRESH_FREQUENCY; // 40000 - set period to 50 Hz / 20 ms
 #    endif
 
@@ -2020,7 +2013,7 @@ void enableServoEasingInterrupt() {
      * If USE_LIGHTWEIGHT_SERVO_LIBRARY is enabled, the interrupt time is determined by servo pulse setting for pin 44
      * Calling of enableServoEasingInterrupt() disconnects pin 44 to avoid a wrong servo signal
      */
-    TIFR5 |= _BV(OCF5C);    // clear any pending interrupts;
+    TIFR5 = _BV(OCF5C);     // clear pending interrupt by writing a 1. Do not use |= which would clear also other pending flags e.g. used by Servo library
     TIMSK5 |= _BV(OCIE5C);  // enable the output compare C interrupt
 #    if defined(USE_LIGHTWEIGHT_SERVO_LIBRARY)
     // disable output on pin 44 to avoid a wrong servo signal by setting OCR5C
@@ -2058,7 +2051,7 @@ void enableServoEasingInterrupt() {
     ICR1 = (F_CPU / 8) / SERVO_REFRESH_FREQUENCY; // 40000 - set period to 50 Hz / 20 ms
 #    endif
 
-    TIFR1 |= _BV(OCF1B);    // clear any pending interrupts;
+    TIFR1 = _BV(OCF1B);     // clear pending interrupt by writing a 1. Do not use |= which would clear also other pending flags e.g. used by Servo library
     TIMSK1 |= _BV(OCIE1B);    // enable the output compare B interrupt used by ServoEasing
     /*
      * Misuse the "Input Capture Noise Canceler Bit" as a flag, that signals that interrupts for ServoEasing are enabled again.
@@ -2142,7 +2135,8 @@ void enableServoEasingInterrupt() {
     /*
      * Set timer counter mode to 16 bits, set mode as match frequency, prescaler is DIV256, start counter
      */
-    TC->CTRLA.reg |= TC_CTRLA_MODE_COUNT16 | TC_WAVE_WAVEGEN_MFRQ | TC_CTRLA_PRESCALER_DIV256 | TC_CTRLA_ENABLE;
+    TC->WAVE.reg = TC_WAVE_WAVEGEN_MFRQ;
+    TC->CTRLA.reg |= TC_CTRLA_MODE_COUNT16 | TC_CTRLA_PRESCALER_DIV256 | TC_CTRLA_ENABLE;
 //    while (TC->STATUS.bit.SYNCBUSY == 1);                                // The next commands do an implicit wait :-)
 
 #  else
@@ -2199,6 +2193,9 @@ void enableServoEasingInterrupt() {
     Timer20ms.attach(handleServoTimerInterrupt, std::chrono::microseconds(SERVO_REFRESH_INTERVAL_MICROS));
 
 #elif defined(ARDUINO_ARCH_RP2040)
+    if (ServoEasing::sInterruptsAreActive) {
+        cancel_repeating_timer(&Timer20ms);
+    }
     add_repeating_timer_us(SERVO_REFRESH_INTERVAL_MICROS, handleServoTimerInterruptHelper, nullptr, &Timer20ms);
 
 #elif defined(TEENSYDUINO)
@@ -2248,7 +2245,7 @@ void disableServoEasingInterrupt() {
 #elif defined(ARDUINO_ARCH_SAMD)
     TC5->COUNT16.CTRLA.reg &= ~TC_CTRLA_ENABLE;
 #  if defined(__SAMD51__)
-    while (TC5->COUNT16.STATUS.reg & TC_SYNCBUSY_STATUS); //wait until TC5 is done syncing
+    while (TC5->COUNT16.SYNCBUSY.bit.ENABLE); //wait until TC5 is done syncing
 #  else
     while (TC5->COUNT16.STATUS.reg & TC_STATUS_SYNCBUSY); //wait until TC5 is done syncing
 #  endif
@@ -2348,6 +2345,9 @@ void setEasingTypeForAllServos(uint_fast8_t aEasingType) {
  * Sets easing type aEasingType for the first aNumberOfServos in ServoEasingArray[]
  */
 void setEasingTypeForMultipleServos(uint_fast8_t aNumberOfServos, uint_fast8_t aEasingType) {
+    if (aNumberOfServos > MAX_EASING_SERVOS) {
+        aNumberOfServos = MAX_EASING_SERVOS; // avoid writing behind end of ServoEasingArray
+    }
     for (uint_fast8_t tServoIndex = 0; tServoIndex < aNumberOfServos; ++tServoIndex) {
         if (ServoEasing::ServoEasingArray[tServoIndex] != nullptr) {
             ServoEasing::ServoEasingArray[tServoIndex]->mEasingType = aEasingType;
@@ -2380,14 +2380,13 @@ void setEaseToForAllServosSynchronizeAndWaitForAllServosToStop(uint_fast16_t aDe
     synchronizeAllServosStartAndWaitForAllServosToStop();
 }
 
+// Deprecated, just forward to new functions
 void synchronizeAndEaseToArrayPositions() {
-    setEaseToForAllServos();
-    synchronizeAllServosStartAndWaitForAllServosToStop();
+    setEaseToForAllServosSynchronizeAndWaitForAllServosToStop();
 }
 
 void synchronizeAndEaseToArrayPositions(uint_fast16_t aDegreesPerSecond) {
-    setEaseToForAllServos(aDegreesPerSecond);
-    synchronizeAllServosStartAndWaitForAllServosToStop();
+    setEaseToForAllServosSynchronizeAndWaitForAllServosToStop(aDegreesPerSecond);
 }
 
 /**
@@ -2398,6 +2397,7 @@ void printArrayPositions(Print *aSerial) {
 //    uint_fast8_t tServoIndex = 0;
     aSerial->print(F("ServoNextPositionArray="));
 // AJ 22.05.2019 This does not work with GCC 7.3.0 atmel6.3.1 and -Os
+//    ToDo check if it still holds for the current arduino compiler
 // It drops the tServoIndex < MAX_EASING_SERVOS condition, since  MAX_EASING_SERVOS is equal to the size of sServoArray
 // This has only an effect if the whole sServoArray is filled up, i.e we have declared MAX_EASING_SERVOS ServoEasing objects.
 //    while (ServoEasing::ServoEasingArray[tServoIndex] != nullptr && tServoIndex < MAX_EASING_SERVOS) {
@@ -2442,6 +2442,9 @@ void setSpeedForAllServos(uint_fast16_t aDegreesPerSecond) {
  * Sets the ServoEasingNextPositionArray[] of the first aNumberOfServos to the specified integer values
  */
 void setIntegerDegreeForAllServos(uint_fast8_t aNumberOfServos, va_list *aDegreeValues) {
+    if (aNumberOfServos > MAX_EASING_SERVOS) {
+        aNumberOfServos = MAX_EASING_SERVOS; // avoid writing behind end of ServoEasingNextPositionArray
+    }
     for (uint_fast8_t tServoIndex = 0; tServoIndex < aNumberOfServos; ++tServoIndex) {
         ServoEasing::ServoEasingNextPositionArray[tServoIndex] = va_arg(*aDegreeValues, int);
     }
@@ -2450,6 +2453,9 @@ void setIntegerDegreeForAllServos(uint_fast8_t aNumberOfServos, va_list *aDegree
  * Sets the ServoEasingNextPositionArray[] of the first aNumberOfServos to the specified float values
  */
 void setFloatDegreeForAllServos(uint_fast8_t aNumberOfServos, va_list *aDegreeValues) {
+    if (aNumberOfServos > MAX_EASING_SERVOS) {
+        aNumberOfServos = MAX_EASING_SERVOS; // avoid writing behind end of ServoEasingNextPositionArray
+    }
     for (uint_fast8_t tServoIndex = 0; tServoIndex < aNumberOfServos; ++tServoIndex) {
         ServoEasing::ServoEasingNextPositionArray[tServoIndex] = va_arg(*aDegreeValues, double);
     }
@@ -2557,7 +2563,7 @@ void pauseAllServos() {
 #if !defined(DISABLE_PAUSE_RESUME)
     unsigned long tMillis = millis();
     for (uint_fast8_t tServoIndex = 0; tServoIndex <= ServoEasing::sServoArrayMaxIndex; ++tServoIndex) {
-        if (ServoEasing::ServoEasingArray[tServoIndex] != nullptr) {
+        if (ServoEasing::ServoEasingArray[tServoIndex] != nullptr && !ServoEasing::ServoEasingArray[tServoIndex]->mServoIsPaused) {
             ServoEasing::ServoEasingArray[tServoIndex]->mServoIsPaused = true;
             ServoEasing::ServoEasingArray[tServoIndex]->mMillisAtStopMove = tMillis;
         }
@@ -2566,11 +2572,8 @@ void pauseAllServos() {
 }
 
 void resumeWithInterruptsAllServos() {
-    for (uint_fast8_t tServoIndex = 0; tServoIndex <= ServoEasing::sServoArrayMaxIndex; ++tServoIndex) {
-        if (ServoEasing::ServoEasingArray[tServoIndex] != nullptr) {
-            ServoEasing::ServoEasingArray[tServoIndex]->resumeWithInterrupts();
-        }
-    }
+    resumeWithoutInterruptsAllServos();
+    enableServoEasingInterrupt(); // do it once
 }
 
 void resumeWithoutInterruptsAllServos() {
@@ -2684,6 +2687,7 @@ void synchronizeAllServosAndStartInterrupt(bool aStartUpdateByInterrupt, bool aS
     /*
      * Set maximum duration and start time to all servos
      * Synchronize start time to avoid race conditions at the end of movement
+     * We assume, that the ISR is not running here, so mMillisAtStartMove is not read while writing :-)
      */
     for (uint_fast8_t tServoIndex = 0; tServoIndex <= ServoEasing::sServoArrayMaxIndex; ++tServoIndex) {
         if (ServoEasing::ServoEasingArray[tServoIndex] != nullptr && ServoEasing::ServoEasingArray[tServoIndex]->mServoMoves) {
@@ -2703,9 +2707,6 @@ void synchronizeAllServosAndStartInterrupt(bool aStartUpdateByInterrupt, bool aS
  * Input is from 0.0 to 1.0 with 0.0 -> 0 % and 1.0 -> 100% completion of time between the two endpoints
  * Output is from 0.0 to 1.0 with: 0.0 -> 0 % and 1.0 -> 100% completion of movement (e.g. 1.1 is 10% overshot)
  ********************************************************/
-//float (*sEaseFunctionArray[])(
-//        float aFactorOfTimeCompletion) = {&QuadraticEaseIn, &CubicEaseIn, &QuarticEaseIn, &SineEaseIn, &CircularEaseIn, &BackEaseIn, &ElasticEaseIn,
-//            &EaseOutBounce};
 /**
  * The simplest non linear easing function
  */
@@ -2783,7 +2784,7 @@ float ServoEasing::LinearWithQuadraticBounce(float aFactorOfTimeCompletion) {
          * Use scaled linear moving the first 80 % of the movement, and add a quadratic bounce for the remaining 20%.
          */
         if (aFactorOfTimeCompletion < PART_OF_LINEAR_MOVEMENT) {
-            // The linear part, return scaled up float aFactorOfTimeCompletion
+// The linear part, return scaled up float aFactorOfTimeCompletion
             aFactorOfTimeCompletion = aFactorOfTimeCompletion * (1.0 / PART_OF_LINEAR_MOVEMENT);
             if (mEasingType & CALL_STYLE_OUT) {
                 return 1 - aFactorOfTimeCompletion; // must return reverse factor
@@ -2807,22 +2808,19 @@ float ServoEasing::LinearWithQuadraticBounce(float aFactorOfTimeCompletion) {
             }
 
             uint_fast8_t tBumpMicroseconds = OVERSHOOT_AMOUNT_MICROS;
-            tBumpMicroseconds = OVERSHOOT_AMOUNT_MICROS;
 
-            // return direct microseconds or units values for constant bump
+// return direct microseconds values for constant bump
             if (mEasingType & CALL_STYLE_OUT) {
                 /*
                  * Positive bounce for movings from below
                  * must compensate for processing at update by: tFactorOfMovementCompletion = 1.0 - (callEasingFunction(1.0 - tFactorOfTimeCompletion));
                  */
-                return -(mEndMicroseconds + tBumpMicroseconds - 1
-                        - (tBumpMicroseconds * tRemainingFactor * tRemainingFactor));
+                return -(mEndMicroseconds + tBumpMicroseconds - 1 - (tBumpMicroseconds * tRemainingFactor * tRemainingFactor));
             } else {
                 /*
                  * Negative bounce for movings from above
                  */
-                return mEndMicroseconds + (tBumpMicroseconds * tRemainingFactor * tRemainingFactor)
-                        - tBumpMicroseconds;
+                return mEndMicroseconds + (tBumpMicroseconds * tRemainingFactor * tRemainingFactor) - tBumpMicroseconds;
             }
         }
     }
@@ -2920,6 +2918,7 @@ bool checkI2CConnection(uint8_t aI2CAddress, Stream *aSerial, TwoWire *aI2CClass
         aSerial->println(aI2CAddress, HEX);
     } else {
         aSerial->println(F("I2C init failed"));
+        tRetValue = true; // return error, otherwise caller assumes a working connection
     }
 #else // defined(USE_SOFT_I2C_MASTER)
 

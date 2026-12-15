@@ -1,5 +1,5 @@
 /*
- * PCA9685_Expander.cpp / OneServo.cpp
+ * PCA9685_Expander.ino / OneServo.ino
  *
  * This example is exact the OneServo example but with #define USE_PCA9685_SERVO_EXPANDER enabled to figure out that there is almost no difference between using the PCA9685 expander or the default Arduino Servo interface.
  * The PCA9685 library was successfully tested with 3 expander boards :-)
@@ -21,7 +21,7 @@
  *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 #include <Arduino.h>
@@ -56,7 +56,7 @@
 #define ENABLE_EASE_PRECISION
 //#define ENABLE_EASE_USER
 
-//#define DEBUG                         // Activating this enables generate lots of lovely debug output for this library.
+//#define DEBUG                         // Activating this enables generate lots of lovely debug output from this library.
 //#define PRINT_FOR_SERIAL_PLOTTER      // Activating this enables generate the Arduino plotter output from ServoEasing.hpp.
 
 #include "ServoEasing.hpp"

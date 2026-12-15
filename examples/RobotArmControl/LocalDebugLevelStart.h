@@ -22,11 +22,10 @@
  *  This program is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- *  See the GNU General Public INFOse for more details.
+ *  See the GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program. If not, see <http://www.gnu.org/licenses/gpl.html>.
- *
+ *  along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
  */
 
 /////////////// put this before the include /////////////////////////
@@ -49,14 +48,18 @@
 #endif
 
 #if defined(DEBUG) // Information need to understand the operating of your program. E.g. function calls and values of control variables.
+#  if !defined(LOCAL_DEBUG)
 #define LOCAL_DEBUG
-#  if !defined(DO_NOT_PROPAGATE_DEBUG_LEVELS)
+#  endif
+#  if !defined(LOCAL_INFO) && !defined(DO_NOT_PROPAGATE_DEBUG_LEVELS)
 #define LOCAL_INFO
 #  endif
 #endif
 
 #if defined(INFO) // Information you want to see in regular operation to see what the program is doing. E.g. "START ../src/LightToTone.cpp Version 1.2 from Dec 31 2019" or "Now playing Muppets melody".
+#  if !defined(LOCAL_INFO)
 #define LOCAL_INFO
+#  endif
 #endif
 
 /*
